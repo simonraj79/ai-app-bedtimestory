@@ -33,8 +33,8 @@ short *How it works* instead.
 | Your story stats | <https://ai-app-bedtimestory.vercel.app/mystats.html> |
 | Usage (owner only) | <https://ai-app-bedtimestory.vercel.app/admin.html> |
 
-`git push origin master` deploys both halves — Render rebuilds the backend,
-Vercel rebuilds the frontend.
+A merge to `master` deploys both halves — Render rebuilds the backend,
+Vercel rebuilds the frontend. See [How a change ships](#how-a-change-ships).
 
 The backend sleeps after 15 minutes idle, so the first request after a quiet
 spell takes 30–60s. The pages themselves load instantly from the CDN.
@@ -88,6 +88,10 @@ sql/004_add_user_id.sql        nullable user_id on both tables + indexes
 sql/005_create_sign_ins.sql    one row per actual sign-in, deduped on token_iat
 sql/006_add_story_stats.sql    nullable word/sentence/level/genre columns on stories
 scripts/smoke_gemini.py    exercises both apps without touching the database
+tests/test_text_stats.py   unit tests for text_stats.py - no key, no database, no network
+.github/workflows/ci.yml   the three checks that run on every pull request
+requirements-dev.txt       Ruff + pytest, for the checks only - Render never installs it
+ruff.toml  pytest.ini  .htmlvalidate.json   settings for the three checks
 render.yaml  Procfile      Render deploy
 vercel.json  .vercelignore Vercel deploy
 .python-version            3.13
@@ -111,9 +115,12 @@ Audited and upgraded 8 August 2026. All versions verified working together.
 | Frontend | Plain HTML + CSS + vanilla JS | — | No build step, no framework, no bundler. |
 | Backend host | Render | free tier | Web service + managed Postgres. |
 | Frontend host | Vercel | free tier | Static, from `frontend/`. |
+| Checks | Ruff, pytest, html-validate | `0.17.*`, `9.2.*`, `11.28.0` | Run by GitHub Actions on every pull request. See [How a change ships](#how-a-change-ships). |
 
-**No ORM, no migration tool, no test framework, no logging framework, no frontend
-framework, and no Jinja2** — the frontend is static and deploys separately.
+**No ORM, no migration tool, no logging framework, no frontend framework, and no
+Jinja2** — the frontend is static and deploys separately. The one test tool is
+pytest, and it is a development dependency only: it lives in
+`requirements-dev.txt`, which Render never installs.
 
 Pins are **minor-locked with a floating patch** (`0.141.*`): security fixes arrive
 automatically, surprise API changes don't.
@@ -386,13 +393,68 @@ Nothing in the repo reads them any more: both hosts deploy from Git, and
 once the Vercel link went live. Keep the files only if you use the APIs by hand;
 otherwise revoking both leaves nothing to leak.
 
-## Deploying
+## How a change ships
 
-Both halves deploy on push ✅
+No change goes straight to the live site. Each one takes the same six steps.
+
+| Step | What happens | Who or what does it |
+|---|---|---|
+| 1. Issue | The change is written down as a GitHub issue: what is wrong, and what "done" looks like. | A person, or Claude when asked |
+| 2. Branch | The work is done on a branch of its own, never on `master`. | Claude, or a person |
+| 3. Pull request | The branch is offered for merging. The pull request names the issue it closes. | Claude, or a person |
+| 4. Checks (CI) | Three checks run by themselves. Vercel also builds a preview copy of the site and posts its link on the pull request. | GitHub Actions and Vercel |
+| 5. Merge | A person reads the change, opens the preview, and presses Merge. Merging is blocked until the checks pass. | A person |
+| 6. Deploy (CD) | Vercel publishes `frontend/` and Render rebuilds the backend. The branch is deleted. | Vercel, Render and GitHub |
+
+**CI** stands for continuous integration: every proposed change is tested
+before it joins `master`. **CD** stands for continuous deployment: once a
+change is on `master`, it is published without anyone doing it by hand.
+
+### The three checks
+
+They are set out in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+| Check | Tool | What it catches |
+|---|---|---|
+| Lint | [Ruff](https://docs.astral.sh/ruff/) | Mistakes that can be seen by reading the Python without running it: a name that was never defined, an import nobody uses, a syntax error. |
+| Unit tests | [pytest](https://docs.pytest.org/) | Wrong answers. Each test gives `text_stats.py` a small input whose right answer can be worked out by hand, such as a six-word story, and fails if the code disagrees. |
+| HTML check | [html-validate](https://html-validate.org/) | Invalid markup in `frontend/`, such as a label that points at nothing. |
+
+The checks run on a GitHub-hosted runner. That is a temporary Linux machine
+which GitHub starts for the job and throws away when it ends. No AI model is
+involved in running them. This repository is public, so the runner is free,
+and the tests need no key, no database and no network.
+
+To run the same checks on your own machine before opening a pull request:
 
 ```bash
-git push origin master   # Render rebuilds the backend, Vercel rebuilds frontend/
+pip install -r requirements-dev.txt
+ruff check .
+python -m pytest
+npx --yes html-validate@11.28.0 "frontend/*.html"
 ```
+
+### What the checks do not cover
+
+They do not call Gemini, sign in with Google or touch the database. Those need
+real keys and a running backend, and a check that needs a paid key is a check
+that gets switched off. `scripts/smoke_gemini.py` and the steps under
+[Check it's healthy](#check-its-healthy) still cover that ground by hand.
+
+### Repository settings this relies on
+
+Two settings on GitHub make the steps above binding and not just a habit:
+
+- **Settings → Branches:** protect `master`. Require a pull request before
+  merging, and require the three checks to pass.
+- **Settings → General → Pull Requests:** automatically delete head branches.
+
+## Deploying
+
+Both halves deploy when `master` changes ✅
+
+A merged pull request is what changes `master`: Render rebuilds the backend and
+Vercel rebuilds `frontend/`. See [How a change ships](#how-a-change-ships).
 
 Render reads `render.yaml` and `Procfile`; Vercel reads `vercel.json`, whose
 `outputDirectory: "frontend"` is what makes a Git build publish `frontend/` at

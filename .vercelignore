@@ -10,3 +10,8 @@ render.yaml
 Procfile
 .python-version
 *.md
+# Check tooling. Vercel publishes frontend/ only; none of this is part of it.
+tests/
+requirements-dev.txt
+ruff.toml
+pytest.ini
