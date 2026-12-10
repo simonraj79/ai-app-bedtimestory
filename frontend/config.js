@@ -2,16 +2,20 @@
 //
 // Auto-detected so nobody has to remember to edit this file before deploying:
 // a page served from localhost talks to the local backend, anything else talks
-// to production. Editing one line per environment is how BACKEND_URL typos and
-// "works locally, broken in production" happen.
+// to the backend on its own address. Editing one line per environment is how
+// BACKEND_URL typos and "works locally, broken in production" happen.
 //
-// The backend sleeps after 15 minutes on Render's free tier, so the first
-// request after an idle period can take 30-60 seconds.
+// On Vercel the backend is a function under /api on the same address as these
+// pages, so the production value is a path, not a host. That also makes a
+// preview deployment talk to its own backend rather than to production's.
+//
+// The first request after a quiet spell is slower: the function has to start
+// and the database has to wake. Allow a few seconds, not a minute.
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 const BACKEND_URL = LOCAL_HOSTS.includes(location.hostname)
   ? "http://localhost:8000"
-  : "https://ai-app-bedtimestory.onrender.com";
+  : "/api";
 
 // Every page renders stored text through innerHTML, so this is the escape
 // boundary for anything that came out of the database. It lives here, not in

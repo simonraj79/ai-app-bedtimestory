@@ -6,12 +6,14 @@
 | | URL |
 |---|---|
 | **Frontend** | <https://ai-app-bedtimestory.vercel.app> |
-| **Backend** | <https://ai-app-bedtimestory.onrender.com> |
+| **Backend** | <https://ai-app-bedtimestory.vercel.app/api/> |
 
-⚠️ Free Postgres **expires 2026-09-07** — and since 8 Aug 2026 the `users` table
-lives there too, so **accounts die with it**. ✅ Auto-deploy wired on both halves —
-`git push` redeploys backend and frontend. 🔐 **Google sign-in is required to
-generate**; history is per-user.
+**December 2026:** the backend moved from Render to a Vercel function, and the
+database from Render Postgres to Neon's free plan, which does not expire. The
+tables started empty on Neon; nothing was carried over from Render. The rest of
+this document is the record of V1 as it was built, so it still speaks of Render
+and of two origins. `README.md` describes the set-up as it is now.
+🔐 **Google sign-in is required to generate**; history is per-user.
 
 ---
 

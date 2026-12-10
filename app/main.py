@@ -23,9 +23,11 @@ from app.services.auth_service import ADMIN_EMAIL, admin_user, current_user
 from app.services.chat_service import save_interaction, fetch_recent_history
 from app.services.story_service import save_story, fetch_recent_stories, fetch_my_stats
 
-# The frontend is deployed separately (Vercel), so the browser calls this API
-# cross-origin. Only these origins may do so.
-FRONTEND_ORIGINS = os.environ["FRONTEND_ORIGINS"].split(",")
+# In production the pages and this API share one address on Vercel, so the
+# browser's calls are same-origin and need no CORS allowance at all. The list is
+# for local development, where the pages are served from one port and the API
+# from another. Unset means "nobody else", which is the right default.
+FRONTEND_ORIGINS = [o for o in os.environ.get("FRONTEND_ORIGINS", "").split(",") if o]
 
 # No /docs, /redoc or /openapi.json: this API serves two known frontends, not
 # third-party integrators, so a public route catalog is recon surface with no

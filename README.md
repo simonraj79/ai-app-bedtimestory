@@ -1,7 +1,7 @@
 # AI Apps
 
-Two **single-turn** AI apps behind a hub page — a FastAPI backend on Render, a
-static frontend on Vercel, Gemini for the model, Postgres for the record.
+Two **single-turn** AI apps behind a hub page — static pages and a FastAPI
+backend, both on Vercel, Gemini for the model, Postgres on Neon for the record.
 
 | # | App | Page | What it does |
 |---|---|---|---|
@@ -28,41 +28,53 @@ short *How it works* instead.
 | | |
 |---|---|
 | **App** | <https://ai-app-bedtimestory.vercel.app> |
-| **API** | <https://ai-app-bedtimestory.onrender.com> |
-| Health | <https://ai-app-bedtimestory.onrender.com/healthz> |
+| **API** | <https://ai-app-bedtimestory.vercel.app/api/> |
+| Health | <https://ai-app-bedtimestory.vercel.app/api/healthz> |
 | Your story stats | <https://ai-app-bedtimestory.vercel.app/mystats.html> |
 | Usage (owner only) | <https://ai-app-bedtimestory.vercel.app/admin.html> |
 
-A merge to `master` deploys both halves — Render rebuilds the backend,
-Vercel rebuilds the frontend. See [How a change ships](#how-a-change-ships).
+A merge to `master` deploys both halves in one Vercel build: the pages and the
+backend function. See [How a change ships](#how-a-change-ships).
 
-The backend sleeps after 15 minutes idle, so the first request after a quiet
-spell takes 30–60s. The pages themselves load instantly from the CDN.
+The first request after a quiet spell is slower, because the function has to
+start and the Neon database has to wake. Allow a few seconds. The pages
+themselves load instantly from the CDN.
+
+Until December 2026 the backend ran on Render. It moved because Render's free
+Postgres expires 30 days after it is created; Neon's free plan does not expire.
 
 ## Architecture
 
 ```
                         ┌──► Google: sign in, get an ID token (JWT)
                         │
-Browser ──(static files)┴─► Vercel:  frontend/
+Browser ──(static files)┴─► Vercel CDN:  frontend/
    │
-   └──(fetch, cross-origin, Authorization: Bearer <jwt>)──► Render:  FastAPI
+   └──(fetch /api/..., same origin, Authorization: Bearer <jwt>)──► Vercel Function:  FastAPI
                                   ├──httpx───────► Gemini API
                                   ├──google-auth─► Google certs (verify the JWT)
-                                  └──psycopg────► Postgres (one DB, three tables)
+                                  └──psycopg────► Neon Postgres (one DB, four tables)
 ```
 
-The frontend and backend are **separate deployments on separate origins**, which
-is why CORS matters here. `frontend/config.js` derives the backend URL from the
-hostname, so there is nothing to edit when moving between local and production.
+In production the pages and the backend are **one deployment on one origin**.
+Vercel serves `frontend/` from its CDN and runs the backend as a function under
+`/api`. `api/index.py` is the function's way in: it mounts the app from
+`app/main.py` at `/api`, so `/api/story` in production is the same route as
+`/story` when the backend runs locally. `frontend/config.js` derives the backend
+address from the hostname, so there is nothing to edit when moving between local
+and production.
 
-Those two origins are also why sign-in uses a **Google ID token rather than a
-session cookie**: `vercel.app` and `onrender.com` are different registrable
-domains, so no cookie can span them — it would be a third-party cookie, which
-Safari blocks. There is no client secret, no redirect URI and no callback route;
-the browser is handed a signed token and the backend checks the signature.
+Locally the pages and the backend still run on two ports, which are two origins.
+That is the only place CORS matters now, and it is why `FRONTEND_ORIGINS` exists.
+
+Sign-in uses a **Google ID token rather than a session cookie**. That choice was
+forced when the backend lived on another domain, where no cookie could span the
+two. It is kept because it is still the simplest thing that works: there is no
+client secret, no redirect URI and no callback route; the browser is handed a
+signed token and the backend checks the signature.
 
 ```
+api/index.py               Vercel's way in - mounts app/main.py at /api, nothing else
 app/                       backend - API only, no HTML
   main.py                  CORS + routes + /healthz
   database.py              DATABASE_URL + get_conn()
@@ -90,10 +102,9 @@ sql/006_add_story_stats.sql    nullable word/sentence/level/genre columns on sto
 scripts/smoke_gemini.py    exercises both apps without touching the database
 tests/test_text_stats.py   unit tests for text_stats.py - no key, no database, no network
 .github/workflows/ci.yml   the three checks that run on every pull request
-requirements-dev.txt       Ruff + pytest, for the checks only - Render never installs it
+requirements-dev.txt       Ruff + pytest, for the checks only - Vercel never installs it
 ruff.toml  pytest.ini  .htmlvalidate.json   settings for the three checks
-render.yaml  Procfile      Render deploy
-vercel.json  .vercelignore Vercel deploy
+vercel.json  .vercelignore Vercel deploy - pages, function, /api rewrite, security headers
 .python-version            3.13
 ```
 
@@ -103,32 +114,34 @@ Audited and upgraded 8 August 2026. All versions verified working together.
 
 | Layer | Choice | Version | Why |
 |---|---|---|---|
-| Language | Python | **3.13** | Pinned via `.python-version`. Render's default is now 3.14.3; we pin so the runtime matches what's tested. |
+| Language | Python | **3.13** | Pinned via `.python-version`, which Vercel reads. Its default is 3.12; we pin so the runtime matches what's tested. |
 | Web framework | FastAPI | `0.141.*` | Typed validation at the boundary. API only — it serves no HTML. |
 | ASGI server | Uvicorn `[standard]` | `0.52.*` | `[standard]` adds `watchfiles` for `--reload`. |
 | HTTP client | HTTPX | `0.28.*` | Calls the Gemini REST API. |
 | Database driver | psycopg `[binary]` | `3.3.*` | `[binary]` ships wheels — no local C toolchain. |
 | Config | python-dotenv | `1.2.*` | Loads `.env` in development. On Render the env vars are real. |
 | Sign-in | google-auth `[requests]` | `2.56.*` | Verifies the Google ID token on every authenticated request. **The `[requests]` extra is required, not optional** — `google.auth.transport.requests` imports `requests`, and without it the backend fails at *import*. That is why this backend has two HTTP clients: httpx is ours, `requests` is google-auth's transport. |
-| Database | PostgreSQL | **16** | Docker locally; Render managed in production. |
+| Database | PostgreSQL | **16** locally, **18** on Neon | Docker locally; Neon's free plan in production, reached through its connection pooler. |
 | Model | Gemini | `gemini-3.5-flash-lite` | ~500 requests/day on the free tier (vs 20/min for `3.6-flash`), no hidden thinking tokens. Set via `GEMINI_MODEL`. |
 | Frontend | Plain HTML + CSS + vanilla JS | — | No build step, no framework, no bundler. |
-| Backend host | Render | free tier | Web service + managed Postgres. |
-| Frontend host | Vercel | free tier | Static, from `frontend/`. |
+| Backend host | Vercel | Hobby (free) | One function, `api/index.py`. Uvicorn is not used there; it stays in `requirements.txt` for local runs. |
+| Frontend host | Vercel | Hobby (free) | Static, from `frontend/`. Same project and same address as the backend. |
+| Database host | Neon | free plan | Connected through Vercel's Neon integration, which sets `DATABASE_URL`. |
 | Checks | Ruff, pytest, html-validate | `0.17.*`, `9.2.*`, `11.28.0` | Run by GitHub Actions on every pull request. See [How a change ships](#how-a-change-ships). |
 
 **No ORM, no migration tool, no logging framework, no frontend framework, and no
 Jinja2** — the frontend is static and deploys separately. The one test tool is
 pytest, and it is a development dependency only: it lives in
-`requirements-dev.txt`, which Render never installs.
+`requirements-dev.txt`, which Vercel never installs.
 
 Pins are **minor-locked with a floating patch** (`0.141.*`): security fixes arrive
 automatically, surprise API changes don't.
 
 ## Run it locally
 
-You need **two** servers, because production has two origins and you want local
-to fail the same way production would.
+You need **two** servers: one for the pages and one for the backend. Production
+puts both on one address; locally they are two origins, so CORS applies here and
+`FRONTEND_ORIGINS` must be set.
 
 **1. Postgres** (needs Docker Desktop running):
 
@@ -145,10 +158,11 @@ docker exec -i ai-apps-pg psql -U postgres -d ai_apps < sql/002_create_stories.s
 docker exec -i ai-apps-pg psql -U postgres -d ai_apps < sql/003_create_users.sql
 docker exec -i ai-apps-pg psql -U postgres -d ai_apps < sql/004_add_user_id.sql
 docker exec -i ai-apps-pg psql -U postgres -d ai_apps < sql/005_create_sign_ins.sql
+docker exec -i ai-apps-pg psql -U postgres -d ai_apps < sql/006_add_story_stats.sql
 ```
 
 In order — `004` and `005` both add foreign keys to `users`, so `003` has to
-exist first.
+exist first, and `006` alters `stories`.
 
 **2. Backend** — terminal one:
 
@@ -315,15 +329,18 @@ because ten full stories inline is ~1,800 words of scrolling on a phone.
 | `GEMINI_API_KEY` | From <https://aistudio.google.com/apikey> |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 | `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/ai_apps` |
-| `FRONTEND_ORIGINS` | Comma-separated origins allowed to call the API |
+| `FRONTEND_ORIGINS` | Comma-separated origins allowed to call the API. **Local only.** Leave it unset on Vercel, where the pages and the API share an origin. |
 | `GOOGLE_CLIENT_ID` | The OAuth 2.0 **Web application** client ID — see below |
 | `ADMIN_EMAIL` | The one Google address allowed to read `/admin/usage` |
 
 Read with `os.environ["..."]` at import time, so a missing one is a loud
-`KeyError` at startup rather than a confusing failure later.
+`KeyError` at startup rather than a confusing failure later. `FRONTEND_ORIGINS`
+is the one exception: unset means no other origin may call the API.
 
-On Render, `GOOGLE_CLIENT_ID` and `ADMIN_EMAIL` are `sync: false` in
-`render.yaml` — set them in the dashboard. Neither is a secret the way
+On Vercel these live under **Settings → Environment Variables**, set for both
+Production and Preview. `DATABASE_URL` is not typed in by hand: the Neon
+integration sets it, along with a dozen `PG*` and `POSTGRES_*` names the app
+does not read. `GOOGLE_CLIENT_ID` and `ADMIN_EMAIL` are not secrets the way
 `GEMINI_API_KEY` is: the client ID is **public by design** (it ships in
 `frontend/config.js` too), and `ADMIN_EMAIL` is a personal address kept out of
 git, not a credential. Knowing it grants nothing — you still need a Google token
@@ -351,7 +368,7 @@ client. It is console-only, so this is by hand, once:
    No trailing slash, no path, or you get `origin_mismatch` at runtime.
    Changes take about **5 minutes to propagate** — a brand-new client that fails
    straight away is usually just not live yet.
-5. Copy the client ID into **three** places: `.env`, the Render dashboard, and
+5. Copy the client ID into **three** places: `.env`, Vercel's environment variables, and
    `GOOGLE_CLIENT_ID` in `frontend/config.js`. A stale value there rejects every
    sign-in silently, because it is what the token's `aud` claim is checked
    against.
@@ -386,9 +403,10 @@ suits a static frontend.
 
 `.render.env` and `.vercel.env` — **tooling only**. They hold account-wide
 control-plane keys, are gitignored, and must never be deployed. Both tokens were
-rotated on 8 Aug 2026, so anything exposed earlier is dead.
+rotated on 8 Aug 2026, so anything exposed earlier is dead. The Render one has
+had no use at all since the backend left Render, and can be revoked.
 
-Nothing in the repo reads them any more: both hosts deploy from Git, and
+Nothing in the repo reads them any more: Vercel deploys from Git, and
 `deploy_frontend.py` — the only consumer `VERCEL_TOKEN` ever had — was deleted
 once the Vercel link went live. Keep the files only if you use the APIs by hand;
 otherwise revoking both leaves nothing to leak.
@@ -404,7 +422,7 @@ No change goes straight to the live site. Each one takes the same six steps.
 | 3. Pull request | The branch is offered for merging. The pull request names the issue it closes. | Claude, or a person |
 | 4. Checks (CI) | Three checks run by themselves. Vercel also builds a preview copy of the site and posts its link on the pull request. | GitHub Actions and Vercel |
 | 5. Merge | A person reads the change, opens the preview, and presses Merge. Merging is blocked until the checks pass. | A person |
-| 6. Deploy (CD) | Vercel publishes `frontend/` and Render rebuilds the backend. The branch is deleted. | Vercel, Render and GitHub |
+| 6. Deploy (CD) | Vercel publishes `frontend/` and the backend function in one build. The branch is deleted. | Vercel and GitHub |
 
 **CI** stands for continuous integration: every proposed change is tested
 before it joins `master`. **CD** stands for continuous deployment: once a
@@ -446,11 +464,15 @@ that gets switched off. `scripts/smoke_gemini.py` and the steps under
 A Vercel preview is for looking at the pages. **Sign-in does not work on it**,
 and that is expected. Google answers "Error 400: origin_mismatch", because the
 OAuth client lists only the live address as an authorised JavaScript origin, and
-each preview sits at a temporary address of its own. The backend would refuse a
-preview for the same reason: its address is not in `FRONTEND_ORIGINS`.
+each preview sits at a temporary address of its own.
 
-So on a preview, check layout and wording. Check sign-in, chat and stories on
-the live site once the change is merged.
+A preview does run its own copy of the backend, so `/api/healthz` on a preview
+address shows whether the function starts and can reach Gemini and Postgres.
+Previews share the production database; with sign-in refused, nothing on a
+preview can write to it.
+
+So on a preview, check layout, wording and `/api/healthz`. Check sign-in, chat
+and stories on the live site once the change is merged.
 
 ### Repository settings this relies on
 
@@ -464,12 +486,19 @@ Two settings on GitHub make the steps above binding and not just a habit:
 
 Both halves deploy when `master` changes ✅
 
-A merged pull request is what changes `master`: Render rebuilds the backend and
-Vercel rebuilds `frontend/`. See [How a change ships](#how-a-change-ships).
+A merged pull request is what changes `master`, and one Vercel build then
+publishes both halves. See [How a change ships](#how-a-change-ships).
 
-Render reads `render.yaml` and `Procfile`; Vercel reads `vercel.json`, whose
-`outputDirectory: "frontend"` is what makes a Git build publish `frontend/` at
-the site root. Verified 8 Aug 2026: a push reached the CDN in about 40 seconds.
+Vercel reads `vercel.json`:
+
+- `outputDirectory: "frontend"` publishes `frontend/` at the site root.
+- `framework: null` stops Vercel treating the whole project as a FastAPI app,
+  which would send every request, pages included, to the function.
+- Any `.py` file under `api/` becomes a function. There is one, `api/index.py`.
+- The `rewrites` entry sends every `/api/...` path to that one function.
+
+`.vercelignore` must **not** list `app/`, `requirements.txt` or
+`.python-version`: the function needs all three to build.
 
 ### If the Vercel link ever breaks
 
@@ -493,46 +522,27 @@ curl -s https://ai-app-bedtimestory.vercel.app/config.js | grep escapeHtml
 
 ### If you ever rebuild from scratch
 
-⚠️ **Circular dependency.** The frontend needs the backend's URL; the backend's
-CORS needs the frontend's URL. Neither exists first, so it takes two passes:
+With one origin there is no longer a circular dependency between the pages and
+the backend. The steps, in order:
 
-1. **Render** — create the service + Postgres, set `GEMINI_API_KEY`, apply all
-   five migrations in order. Note the backend URL.
-2. Set `BACKEND_URL` in `frontend/config.js`, commit, push.
-3. **Vercel** — deploy. Read the production alias from the response; don't assume
-   it.
-4. Set `FRONTEND_ORIGINS` on Render to that alias. Redeploy.
-5. Create the OAuth client (above) with that alias as an **authorized JavaScript
-   origin**, then set `GOOGLE_CLIENT_ID` and `ADMIN_EMAIL` on Render and put the
-   client ID in `frontend/config.js`.
+1. **Vercel** — import the repository as a project. The first build publishes
+   the pages; the function will fail until step 4, which is expected.
+2. **Neon** — in the Vercel project, open **Storage**, create or pick a Neon
+   database and connect it for Production and Preview. That sets `DATABASE_URL`
+   without anyone copying a password.
+3. **Tables** — in the Neon console, open **SQL Editor** and run the six files
+   in `sql/` in order.
+4. **Settings** — add `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_CLIENT_ID` and
+   `ADMIN_EMAIL` under Environment Variables, for Production and Preview.
+5. Create the OAuth client (above) with the production address as an
+   **authorized JavaScript origin**, and put the client ID in
+   `frontend/config.js`.
+6. Redeploy, then open `/api/healthz`. Both values should be `true`.
 
-Sign-in joins the circular dependency rather than escaping it: the OAuth client
-needs the Vercel origin, which does not exist until step 3.
-
-Render's Postgres refuses external connections by default (`ipAllowList` is
-`null`) and reports it as **`SSL connection has been closed unexpectedly`** —
-nothing is wrong with SSL, the connection is dropped mid-handshake. Chasing
-certificates here wastes an hour. Open to one IP, migrate, close again:
-
-```bash
-IP=$(curl -s https://api.ipify.org)
-# 1. open
-curl -X PATCH -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
-  https://api.render.com/v1/postgres/<db-id> \
-  -d "{\"ipAllowList\":[{\"cidrBlock\":\"$IP/32\",\"description\":\"temporary - migration\"}]}"
-# 2. migrate through psycopg with sslmode="require" (there is no psql here)
-# 3. close
-curl -X PATCH -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
-  https://api.render.com/v1/postgres/<db-id> -d '{"ipAllowList":[]}'
-```
-
-Close it in a `finally` block — an interruption must not leave production
-reachable. Then prove it is shut by attempting a connection and getting refused,
-rather than trusting the API's own report.
-
-A free Render Postgres expires 30 days after it is created, so don't create it
-before you intend to deploy. `GET /v1/postgres/<id>` reports the plan and any
-`expiresAt` if you need to check.
+`DATABASE_URL` from the integration is Neon's **pooled** address. The pooler
+hands each transaction to whichever server connection is free, so
+`app/database.py` connects with `prepare_threshold=None`: a statement prepared
+on one connection would not exist on the next.
 
 ## Known limits
 
@@ -580,17 +590,19 @@ everyone's data — which is exactly what `/stories` did before sign-in existed.
 | New routes 404, edits do nothing, **no access-log lines** | A stale uvicorn worker is still serving — killing by port only kills the listener and the reloader respawns it, and the worker's command line says `spawn_main`, not `uvicorn` | Ask the running server what it is: `curl localhost:8000/openapi.json`. Kill by matching `uvicorn\|spawn_main`, then confirm port 8000 is free. `Reloading...` in the log is a claim, not a confirmation — `grep -c "Started server process"` must *increase* |
 | `KeyError: 'GEMINI_API_KEY'` | No `.env` in the project root | `cp .env.example .env` and fill it in |
 | `ModuleNotFoundError: No module named 'requests'` at startup | `google-auth` installed without its extra | The pin must be `google-auth[requests]`. Re-run `pip install -r requirements.txt` |
-| Every sign-in fails, `401`, nothing obviously wrong | `GOOGLE_CLIENT_ID` doesn't match the token's `aud` | It must be identical in `.env`, Render, **and** `frontend/config.js` |
+| Every sign-in fails, `401`, nothing obviously wrong | `GOOGLE_CLIENT_ID` doesn't match the token's `aud` | It must be identical in `.env`, Vercel's environment variables, **and** `frontend/config.js` |
 | `origin_mismatch` when the Google button is clicked | The page's origin isn't authorized on the OAuth client | Add it as an **authorized JavaScript origin** — no trailing slash, no path. Allow ~5 min to propagate |
 | Signed in fine, `/admin/usage` says "for the app owner only" | Signed in as a different Google account than `ADMIN_EMAIL` | Check which Chrome profile the browser used, then sign out and back in |
 | The Google button never appears | `accounts.google.com` blocked by a content blocker or network | The page says so where the button would be — there's no fallback |
 | The Google button renders as a bare "G" icon | Its container has no width basis, so Google's iframe collapses | `#g-signin` needs a `min-width`. `renderButton`'s `width` option is a hint the iframe can't honour when the flex item has no size |
 | Looks like a second sign-in prompt on every page | One Tap (`prompt()`) was reintroduced, or you're seeing the personalised button | Check for a real call, not comment text: `grep` matches the comment explaining its removal, and `Function.toString()` preserves comments. Strip them first |
 | `/healthz` shows `postgres: false` | Container not running | `docker start ai-apps-pg` |
-| Request hangs ~10s then 502 | Postgres unreachable; Windows blackholes the closed port | Start the container. `connect_timeout=5` makes this fail in seconds, not forever |
+| Request hangs ~10s then 502 | Postgres unreachable; Windows blackholes the closed port | Start the container. `connect_timeout=10` makes this fail in seconds, not forever |
+| Every `/api/...` call on Vercel answers `500`, pages load fine | The function failed to start, almost always a missing environment variable | Vercel → project → Logs shows the `KeyError`. Add the variable, then redeploy: a variable only reaches deployments made after it was saved |
+| A page on Vercel shows JSON or `{"detail":"Not Found"}` | Vercel applied its FastAPI preset and sent every request to the function | `"framework": null` must stay in `vercel.json` |
 | `ModuleNotFoundError: No module named 'app'` | Ran a script by path | `python -m scripts.smoke_gemini` from the project root |
 | Frontend server won't start on 3000 | Docker Desktop holds that port | Use 5500 |
-| Render/Vercel API returns bare `401` | Truncated token paste | Render ~32–40 chars, Vercel 60 |
+| Vercel API returns bare `401` | Truncated token paste | A Vercel token is 60 characters |
 
 ## More
 
