@@ -159,7 +159,8 @@ body.bedtime h2 {
 
 /* --- Forms ---------------------------------------------------------------- */
 
-label {
+label,
+.field-label {
     display: block;
     margin: 1.3rem 0 0.4rem;
     font-size: 0.95rem;

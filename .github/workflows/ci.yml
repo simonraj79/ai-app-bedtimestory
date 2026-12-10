@@ -1,0 +1,98 @@
+name: CI
+
+# Three checks on every pull request, and again on master after a merge.
+# They run on a GitHub-hosted runner: a temporary Linux machine that GitHub
+# starts for the job and throws away afterwards. The repository is public, so
+# standard runners cost nothing.
+#
+# No job here holds a secret, and none needs one. The unit tests cover
+# app/services/text_stats.py, which uses the standard library only - no Gemini
+# key, no database, no network. Do not add a step that needs a paid credential.
+#
+# Every `uses:` is pinned to a commit SHA, with the version it was resolved
+# from in a trailing comment. A tag can be moved by whoever controls the
+# action's repository; a SHA cannot.
+#
+# Vercel is not in this file. It deploys through its own GitHub app: a preview
+# for each pull request, and production when master changes.
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (Ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install the check tools
+        run: python -m pip install -r requirements-dev.txt
+
+      # Reads the Python for mistakes without running it. Rules are in ruff.toml.
+      - name: Ruff
+        run: ruff check .
+
+  test:
+    name: Unit tests (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+
+      # Only the check tools. requirements.txt is deliberately not installed:
+      # the code under test imports nothing outside the standard library, and a
+      # test that needed FastAPI or psycopg would be the first sign it had
+      # stopped being a unit test.
+      - name: Install the check tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: pytest
+        run: python -m pytest
+
+  html:
+    name: HTML check (html-validate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      # Exact version, so the same pages get the same verdict tomorrow.
+      # Rules are in .htmlvalidate.json.
+      - name: html-validate
+        run: npx --yes html-validate@11.28.0 "frontend/*.html"

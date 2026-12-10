@@ -1,0 +1,15 @@
+# Ruff reads the Python for mistakes without running it.
+target-version = "py313"
+
+[lint]
+# Named outright, so a Ruff upgrade cannot widen the check on its own.
+#   E4, E7, E9  import, statement and syntax errors
+#   F           Pyflakes: unused imports, undefined names, and the like
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# Both files call load_dotenv() before their other imports on purpose: modules
+# further down read os.environ as they load. E402 (import not at top of file)
+# would flag every one of those lines.
+"app/main.py" = ["E402"]
+"scripts/smoke_gemini.py" = ["E402"]

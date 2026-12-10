@@ -41,8 +41,10 @@
            enterkeyhint="go" autocomplete="off">
     <div class="chips" id="chips"></div>
 
-    <label for="length-group">How long?</label>
-    <div class="segmented" id="length-group" role="group" aria-label="Story length">
+    <!-- Not a <label>: a label can only name a single form control, and this
+         names a group of three buttons. aria-labelledby does that job. -->
+    <div class="field-label" id="length-label">How long?</div>
+    <div class="segmented" id="length-group" role="group" aria-labelledby="length-label">
         <button type="button" data-length="short"  aria-pressed="false">Short</button>
         <button type="button" data-length="medium" aria-pressed="true">Just right</button>
         <button type="button" data-length="long"   aria-pressed="false">Longer</button>
@@ -50,7 +52,7 @@
 
     <!-- Starts disabled: the page ships in the signed-out state, and the form
          stays visible because a hidden form reads as a broken page. -->
-    <button id="tell-btn" class="primary" disabled>Tell me a story</button>
+    <button type="button" id="tell-btn" class="primary" disabled>Tell me a story</button>
 
     <div id="answer" aria-live="polite"></div>
     <div id="error" role="alert"></div>
