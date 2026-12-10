@@ -4,7 +4,7 @@
 # Pinned to minor version (patch floats) so security fixes arrive without
 # surprise API changes. Audited 8 Aug 2026 against Python 3.13.
 #
-# No Jinja2: the frontend is static and deploys separately to Vercel.
+# No Jinja2: the frontend is static files, served by Vercel next to the backend.
 
 fastapi==0.141.*
 uvicorn[standard]==0.52.*

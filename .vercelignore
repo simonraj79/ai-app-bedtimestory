@@ -1,16 +1,12 @@
-# Vercel deploys the static frontend/ only. Keep the Python backend out, or
-# Vercel detects requirements.txt and tries to build it as a serverless function.
-app/
+# Vercel publishes frontend/ as the site and runs api/index.py, which imports
+# app/, as the backend function. It needs requirements.txt and .python-version
+# to build that function. Everything below is needed by neither.
 scripts/
 sql/
 venv/
 __pycache__/
-requirements.txt
-render.yaml
-Procfile
-.python-version
 *.md
-# Check tooling. Vercel publishes frontend/ only; none of this is part of it.
+# Check tooling.
 tests/
 requirements-dev.txt
 ruff.toml
