@@ -441,6 +441,17 @@ real keys and a running backend, and a check that needs a paid key is a check
 that gets switched off. `scripts/smoke_gemini.py` and the steps under
 [Check it's healthy](#check-its-healthy) still cover that ground by hand.
 
+### What a preview link is for
+
+A Vercel preview is for looking at the pages. **Sign-in does not work on it**,
+and that is expected. Google answers "Error 400: origin_mismatch", because the
+OAuth client lists only the live address as an authorised JavaScript origin, and
+each preview sits at a temporary address of its own. The backend would refuse a
+preview for the same reason: its address is not in `FRONTEND_ORIGINS`.
+
+So on a preview, check layout and wording. Check sign-in, chat and stories on
+the live site once the change is merged.
+
 ### Repository settings this relies on
 
 Two settings on GitHub make the steps above binding and not just a habit:
