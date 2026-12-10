@@ -496,6 +496,9 @@ Vercel reads `vercel.json`:
   which would send every request, pages included, to the function.
 - Any `.py` file under `api/` becomes a function. There is one, `api/index.py`.
 - The `rewrites` entry sends every `/api/...` path to that one function.
+- `regions: ["sin1"]` runs the function in Singapore, beside the Neon database.
+  Vercel's default is Washington, which would put an ocean between the backend
+  and its database on every query.
 
 `.vercelignore` must **not** list `app/`, `requirements.txt` or
 `.python-version`: the function needs all three to build.
