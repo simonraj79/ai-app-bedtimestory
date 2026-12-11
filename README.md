@@ -428,6 +428,24 @@ No change goes straight to the live site. Each one takes the same six steps.
 before it joins `master`. **CD** stands for continuous deployment: once a
 change is on `master`, it is published without anyone doing it by hand.
 
+### Why each step is there
+
+- **Issue.** Writing the problem down first settles what "done" means before
+  any code is written. It also leaves a record of why the change was made.
+- **Branch.** The live site is built from `master`. Work on a branch cannot
+  break it.
+- **Pull request.** It puts the whole change in one place to be read, with the
+  check results and the preview link beside it.
+- **Checks.** A machine tests every change in the same way every time. People
+  forget steps when they are busy; the checks do not.
+- **Merge by a person.** The checks show that a change is sound. They cannot
+  show that it is wanted. Claude may write a change, but only a person merges
+  it.
+- **Automatic deploy.** Publishing by hand is where steps get missed. Here the
+  same build runs each time, within a minute of the merge.
+- **Branch deleted.** A merged branch has no further use, and old branches hide
+  the ones still in progress.
+
 ### The three checks
 
 They are set out in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
@@ -473,6 +491,49 @@ preview can write to it.
 
 So on a preview, check layout, wording and `/api/healthz`. Check sign-in, chat
 and stories on the live site once the change is merged.
+
+### After a release
+
+The checks cannot sign in, so each release ends with a short test by hand on
+the live site. It takes about a minute.
+
+1. Open <https://ai-app-bedtimestory.vercel.app/api/healthz>. Both values
+   should be `true`.
+2. Open the Bedtime Story page and sign in with Google.
+3. Ask for one short story. It should appear, and then be listed under
+   "Earlier stories", which is read back from the database.
+
+If any step fails, put the last good version back first and find the cause
+second. In Vercel, open **Deployments**, find the previous Production
+deployment, and choose **Instant Rollback** from its menu. No new build is
+needed. A rollback restores the code only. It does not undo a change to an
+environment variable or to the database.
+
+Then fix the fault through a new issue and pull request, like any other change.
+
+### What the pipeline has caught so far
+
+| Run | Issue and pull request | What it showed |
+|---|---|---|
+| 1, 10 Dec 2026 | [#1](https://github.com/simonraj79/ai-app-bedtimestory/issues/1), [#2](https://github.com/simonraj79/ai-app-bedtimestory/pull/2) | Added the three checks. On its first run the HTML check found three real faults in pages that had looked fine: two buttons with no `type`, and a label that pointed at an element a label cannot name. They were fixed in the same pull request. |
+| 2, 10 Dec 2026 | [#3](https://github.com/simonraj79/ai-app-bedtimestory/issues/3), [#4](https://github.com/simonraj79/ai-app-bedtimestory/pull/4) | Moved the backend from Render to Vercel and the database to Neon. The preview build showed two faults before anything went live: the function stopped at a missing setting, and it ran in Washington while the database is in Singapore. Both were put right before the merge. |
+
+### The known gap, and what would close it
+
+Sign-in cannot be tried before a release. That is a weakness: a fault in
+sign-in would first be seen on the live site. The after-release test and the
+rollback limit the harm, but they do not prevent it.
+
+Two additions would close the gap. Neither is built yet.
+
+1. **API tests with a stand-in for Google.** In the checks, a test takes
+   Google's place and says "this person is signed in". The checks can then
+   prove that signed-in routes work and that unsigned calls are refused, on
+   every pull request, with no real key.
+2. **A staging copy at a fixed address.** A branch named `staging` would have
+   an address that never changes, added to the OAuth client beside the live
+   one, with a Neon database branch of its own. Sign-in could then be tried by
+   hand before a change reaches `master`.
 
 ### Repository settings this relies on
 
