@@ -1,5 +1,5 @@
 # Tools for the checks in .github/workflows/ci.yml. Not needed to run the app,
-# and never installed on Render, which reads requirements.txt only.
+# and never installed on Vercel, which reads requirements.txt only.
 #
 # Same pinning as requirements.txt: minor locked, patch floats.
 ruff==0.17.*
