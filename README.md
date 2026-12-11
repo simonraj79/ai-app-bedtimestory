@@ -101,9 +101,10 @@ sql/005_create_sign_ins.sql    one row per actual sign-in, deduped on token_iat
 sql/006_add_story_stats.sql    nullable word/sentence/level/genre columns on stories
 scripts/smoke_gemini.py    exercises both apps without touching the database
 tests/test_text_stats.py   unit tests for text_stats.py - no key, no database, no network
-.github/workflows/ci.yml   the three checks that run on every pull request
+tests/api/                 API tests: sign-in and every route, with stand-ins for Google and Gemini
+.github/workflows/ci.yml   the four checks that run on every pull request
 requirements-dev.txt       Ruff + pytest, for the checks only - Vercel never installs it
-ruff.toml  pytest.ini  .htmlvalidate.json   settings for the three checks
+ruff.toml  pytest.ini  .htmlvalidate.json   settings for the checks
 vercel.json  .vercelignore Vercel deploy - pages, function, /api rewrite, security headers
 .python-version            3.13
 ```
@@ -420,7 +421,7 @@ No change goes straight to the live site. Each one takes the same six steps.
 | 1. Issue | The change is written down as a GitHub issue: what is wrong, and what "done" looks like. | A person, or Claude when asked |
 | 2. Branch | The work is done on a branch of its own, never on `master`. | Claude, or a person |
 | 3. Pull request | The branch is offered for merging. The pull request names the issue it closes. | Claude, or a person |
-| 4. Checks (CI) | Three checks run by themselves. Vercel also builds a preview copy of the site and posts its link on the pull request. | GitHub Actions and Vercel |
+| 4. Checks (CI) | Four checks run by themselves. Vercel also builds a preview copy of the site and posts its link on the pull request. | GitHub Actions and Vercel |
 | 5. Merge | A person reads the change, opens the preview, and presses Merge. Merging is blocked until the checks pass. | A person |
 | 6. Deploy (CD) | Vercel publishes `frontend/` and the backend function in one build. The branch is deleted. | Vercel and GitHub |
 
@@ -446,7 +447,7 @@ change is on `master`, it is published without anyone doing it by hand.
 - **Branch deleted.** A merged branch has no further use, and old branches hide
   the ones still in progress.
 
-### The three checks
+### The four checks
 
 They are set out in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -455,27 +456,50 @@ They are set out in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 | Lint | [Ruff](https://docs.astral.sh/ruff/) | Mistakes that can be seen by reading the Python without running it: a name that was never defined, an import nobody uses, a syntax error. |
 | Unit tests | [pytest](https://docs.pytest.org/) | Wrong answers. Each test gives `text_stats.py` a small input whose right answer can be worked out by hand, such as a six-word story, and fails if the code disagrees. |
 | HTML check | [html-validate](https://html-validate.org/) | Invalid markup in `frontend/`, such as a label that points at nothing. |
+| API tests | [pytest](https://docs.pytest.org/), with a throwaway Postgres | Faults in sign-in and in the routes behind it: a route left open to anyone, one person able to read another's stories, the usage page open to someone who is not the owner, a file in `sql/` that no longer applies. |
+
+The API tests call the real backend through its real routes, as a browser
+does, with three things swapped out. A stand-in takes Google's place and says
+who is signed in. A stand-in takes Gemini's place and returns a fixed story.
+The database is a real Postgres that GitHub starts for the job and throws away
+with it, built from the files in `sql/`, so the app's own SQL is run for real.
+The stand-ins are in [`tests/api/conftest.py`](tests/api/conftest.py).
 
 The checks run on a GitHub-hosted runner. That is a temporary Linux machine
 which GitHub starts for the job and throws away when it ends. No AI model is
-involved in running them. This repository is public, so the runner is free,
-and the tests need no key, no database and no network.
+involved in running them. This repository is public, so the runner is free.
+No check needs a key or a paid service, and none can reach the live site or
+the live database.
 
 To run the same checks on your own machine before opening a pull request:
 
 ```bash
 pip install -r requirements-dev.txt
 ruff check .
-python -m pytest
+python -m pytest --ignore=tests/api
 npx --yes html-validate@11.28.0 "frontend/*.html"
+```
+
+The API tests also need the app's own packages and an empty local database
+whose name contains "test". They empty every table before each test, so they
+refuse to run against anything else. With the Docker container from
+[Run it locally](#run-it-locally):
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+docker exec ai-apps-pg createdb -U postgres ai_apps_test
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ai_apps_test python -m pytest tests/api
 ```
 
 ### What the checks do not cover
 
-They do not call Gemini, sign in with Google or touch the database. Those need
-real keys and a running backend, and a check that needs a paid key is a check
-that gets switched off. `scripts/smoke_gemini.py` and the steps under
-[Check it's healthy](#check-its-healthy) still cover that ground by hand.
+They never call the real Gemini or the real Google, and they never touch the
+live database. Those need real keys, and a check that needs a paid key is a
+check that gets switched off. So the checks cannot show that the Gemini key is
+valid, that Google's own sign-in button works in a browser, or that the
+settings on Vercel are right. `/api/healthz` on the preview, the
+[after-release test](#after-a-release) and `scripts/smoke_gemini.py` cover
+that ground.
 
 ### What a preview link is for
 
@@ -494,8 +518,9 @@ and stories on the live site once the change is merged.
 
 ### After a release
 
-The checks cannot sign in, so each release ends with a short test by hand on
-the live site. It takes about a minute.
+The checks sign in through a stand-in, not through Google itself, so each
+release ends with a short test by hand on the live site. It takes about a
+minute.
 
 1. Open <https://ai-app-bedtimestory.vercel.app/api/healthz>. Both values
    should be `true`.
@@ -516,31 +541,36 @@ Then fix the fault through a new issue and pull request, like any other change.
 | Run | Issue and pull request | What it showed |
 |---|---|---|
 | 1, 10 Dec 2026 | [#1](https://github.com/simonraj79/ai-app-bedtimestory/issues/1), [#2](https://github.com/simonraj79/ai-app-bedtimestory/pull/2) | Added the three checks. On its first run the HTML check found three real faults in pages that had looked fine: two buttons with no `type`, and a label that pointed at an element a label cannot name. They were fixed in the same pull request. |
+| 3, 11 Dec 2026 | [#7](https://github.com/simonraj79/ai-app-bedtimestory/issues/7), [#8](https://github.com/simonraj79/ai-app-bedtimestory/pull/8) | Added the API tests, 43 of them. They found no fault in the app. Their worth is in what they now guard: each was shown to fail when the rule it guards was removed on a scratch copy, such as the owner-only gate or the filter that keeps one person's stories from another. |
 | 2, 10 Dec 2026 | [#3](https://github.com/simonraj79/ai-app-bedtimestory/issues/3), [#4](https://github.com/simonraj79/ai-app-bedtimestory/pull/4) | Moved the backend from Render to Vercel and the database to Neon. The preview build showed two faults before anything went live: the function stopped at a missing setting, and it ran in Washington while the database is in Singapore. Both were put right before the merge. |
 
-### The known gap, and what would close it
+### The gap that was closed, and the one that remains
 
-Sign-in cannot be tried before a release. That is a weakness: a fault in
-sign-in would first be seen on the live site. The after-release test and the
-rollback limit the harm, but they do not prevent it.
+Google accepts sign-in only from the live address, so sign-in cannot be tried
+on a preview copy. Until 11 December 2026 that meant a fault in sign-in, or in
+any route behind it, would first be seen on the live site.
 
-Two additions would close the gap. Neither is built yet.
+The API tests closed most of that gap
+([#7](https://github.com/simonraj79/ai-app-bedtimestory/issues/7)). Every pull
+request now proves that signed-in routes work, that unsigned calls are
+refused, and that no one can read another person's records.
 
-1. **API tests with a stand-in for Google.** In the checks, a test takes
-   Google's place and says "this person is signed in". The checks can then
-   prove that signed-in routes work and that unsigned calls are refused, on
-   every pull request, with no real key.
-2. **A staging copy at a fixed address.** A branch named `staging` would have
-   an address that never changes, added to the OAuth client beside the live
-   one, with a Neon database branch of its own. Sign-in could then be tried by
-   hand before a change reaches `master`.
+What remains is the part only Google can play: the sign-in button in a real
+browser, and Google's own check of a real token. The after-release test covers
+it, after the fact. One addition would cover it before a release. It is not
+built yet.
+
+- **A staging copy at a fixed address.** A branch named `staging` would have
+  an address that never changes, added to the OAuth client beside the live
+  one, with a Neon database branch of its own. Sign-in could then be tried by
+  hand before a change reaches `master`.
 
 ### Repository settings this relies on
 
 Two settings on GitHub make the steps above binding and not just a habit:
 
 - **Settings → Branches:** protect `master`. Require a pull request before
-  merging, and require the three checks to pass.
+  merging, and require the four checks to pass.
 - **Settings → General → Pull Requests:** automatically delete head branches.
 
 ## Deploying

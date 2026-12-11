@@ -1,13 +1,15 @@
 name: CI
 
-# Three checks on every pull request, and again on master after a merge.
+# Four checks on every pull request, and again on master after a merge.
 # They run on a GitHub-hosted runner: a temporary Linux machine that GitHub
 # starts for the job and throws away afterwards. The repository is public, so
 # standard runners cost nothing.
 #
 # No job here holds a secret, and none needs one. The unit tests cover
 # app/services/text_stats.py, which uses the standard library only - no Gemini
-# key, no database, no network. Do not add a step that needs a paid credential.
+# key, no database, no network. The API tests run the whole backend, with
+# stand-ins for Google and Gemini and a throwaway Postgres that GitHub starts
+# for the job. Do not add a step that needs a paid credential.
 #
 # Every `uses:` is pinned to a commit SHA, with the version it was resolved
 # from in a trailing comment. A tag can be moved by whoever controls the
@@ -74,8 +76,53 @@ jobs:
       - name: Install the check tools
         run: python -m pip install -r requirements-dev.txt
 
+      # tests/api is the next job's. It needs the app's packages and a database.
       - name: pytest
-        run: python -m pytest
+        run: python -m pytest --ignore=tests/api
+
+  api:
+    name: API tests (pytest + Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A real Postgres, started for this job and thrown away with it. Same major
+    # version as production on Neon. The password below is not a secret: the
+    # database is empty, lives for a minute or two, and cannot be reached from
+    # outside the runner.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_apps_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # The tests refuse any database that is not local and not named for tests.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_apps_test
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: .python-version
+
+      # The app's own packages this time, since the tests run the app itself.
+      - name: Install the app and the check tools
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      # Sign-in and every route, with stand-ins for Google and Gemini.
+      # See tests/api/conftest.py.
+      - name: pytest
+        run: python -m pytest tests/api
 
   html:
     name: HTML check (html-validate)
