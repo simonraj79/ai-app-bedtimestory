@@ -3,68 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#14161c">
+    <meta name="theme-color" content="#0a1128">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Usage">
     <title>Usage — AI Apps</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
 </head>
 <!-- Deliberately not linked from the hub: this is the owner's page, and the
      backend refuses it to everyone else regardless of who finds the URL. -->
-<body>
-    <a class="back" href="index.html">&larr; All apps</a>
-    <h1>📊 Usage</h1>
-
-    <div class="authbar">
-        <div id="g-signin"></div>
-        <span id="auth-hint" class="auth-hint">Sign in with Google to see usage.</span>
-        <span id="auth-who" class="auth-who" hidden></span>
-        <button type="button" id="signout" class="signout" hidden>Sign out</button>
-    </div>
-
-    <div id="error" role="alert"></div>
-
-    <div id="usage" hidden>
-        <div class="stats" id="totals"></div>
-
-        <h2>Last 14 days</h2>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr><th>Day</th><th class="num">People</th><th class="num">Sign-ins</th><th class="num">Stories</th><th class="num">Questions</th><th class="bar-h"></th></tr>
-                </thead>
-                <tbody id="daily"></tbody>
-            </table>
+<body class="wide usage-page">
+    <header class="topbar">
+        <a class="brand" href="index.html">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#111b3d"/><path d="M22.8 16.73A7.2 7.2 0 1 1 14.97 8.9a5.6 5.6 0 0 0 7.83 7.83z" fill="#ffc66d"/><circle cx="22" cy="10" r="1.4" fill="#6fe3ff"/></svg>
+            AI Apps
+        </a>
+        <div class="authbar">
+            <div id="g-signin"></div>
+            <span id="auth-hint" class="auth-hint">Sign in with Google to see usage.</span>
+            <span id="auth-who" class="auth-who" hidden></span>
+            <button type="button" id="signout" class="signout" hidden>Sign out</button>
         </div>
+    </header>
 
-        <h2>People</h2>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr><th>Who</th><th class="num">Sign-ins</th><th class="num">Stories</th><th class="num">Questions</th><th>Last seen</th></tr>
-                </thead>
-                <tbody id="users"></tbody>
-            </table>
-        </div>
+    <main class="shell">
+        <h1><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM17 14.2a4.5 4.5 0 0 1 4 4.8v1M15.5 3.4a3.5 3.5 0 0 1 0 6.2"/></svg> Usage</h1>
 
-        <!-- Hidden until there is at least one genre row. An empty table with
-             headers and nothing under them reads as a query that broke. -->
-        <div id="genres-section" hidden>
-            <h2>Story genres</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Genre</th><th class="num">Stories</th><th class="num">Avg words</th><th>Reading level</th></tr>
-                    </thead>
-                    <tbody id="genres"></tbody>
-                </table>
+        <div id="error" role="alert"></div>
+
+        <div id="usage" hidden>
+            <div class="stats" id="totals"></div>
+
+            <div class="usage-grid">
+                <section class="panel">
+                    <h2>Last 14 days</h2>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Day</th><th class="num">People</th><th class="num">Sign-ins</th><th class="num">Stories</th><th class="num">Questions</th><th class="bar-h"></th></tr>
+                            </thead>
+                            <tbody id="daily"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>People</h2>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Who</th><th class="num">Sign-ins</th><th class="num">Stories</th><th class="num">Questions</th><th>Last seen</th></tr>
+                            </thead>
+                            <tbody id="users"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Hidden until there is at least one genre row. An empty table
+                     with headers and nothing under them reads as a query that
+                     broke. -->
+                <section id="genres-section" class="panel" hidden>
+                    <h2>Story genres</h2>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Genre</th><th class="num">Stories</th><th class="num">Avg words</th><th>Reading level</th></tr>
+                            </thead>
+                            <tbody id="genres"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Recent activity</h2>
+                    <ol id="recent"><li class="empty">Nothing yet.</li></ol>
+                </section>
             </div>
         </div>
-
-        <h2>Recent activity</h2>
-        <ol id="recent"><li class="empty">Nothing yet.</li></ol>
-    </div>
+    </main>
 
     <!-- No inline <script> and no inline on* handler anywhere on this page, so
          /admin.html can be served without 'unsafe-inline' in script-src. See

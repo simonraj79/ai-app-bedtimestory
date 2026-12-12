@@ -11,3 +11,5 @@ tests/
 requirements-dev.txt
 ruff.toml
 pytest.ini
+# Pictures for the README. Not part of the site or the function.
+docs/
