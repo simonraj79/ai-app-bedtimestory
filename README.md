@@ -706,3 +706,8 @@ everyone's data — which is exactly what `/stories` did before sign-in existed.
 — account names, resource ids and operational detail — and is deliberately not
 published, so it is not in this repo. Everything needed to run, deploy and debug
 this project is in this file.
+
+## Licence
+
+MIT. You may use, copy and change this code, provided the copyright notice stays
+with it. See [`LICENSE`](LICENSE).
