@@ -599,6 +599,15 @@ button:disabled {
     color: var(--ink-3);
 }
 
+/* Google's button is a small frame that calls itself light. This page calls
+   itself dark, and when the two disagree the browser paints the frame's
+   background solid white - a white box around the button. Telling the browser
+   the frame is light makes the two agree, and the background goes see-through
+   again. */
+#g-signin iframe {
+    color-scheme: light;
+}
+
 .auth-hint,
 .auth-who {
     font-size: 0.9rem;
