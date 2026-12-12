@@ -1,6 +1,88 @@
+/* AI Apps - one stylesheet for all five pages.
+
+   The look: a night sky. Deep navy, one warm "reading lamp" colour for the
+   thing to do next, and one cool colour for focus rings and links. It is dark
+   on purpose and has no light theme: the story page is read aloud in a dim
+   room.
+
+   The layout: a top bar, then one centred column on a phone. From tablet width
+   the column widens and groups sit side by side. From laptop width the story
+   page splits in two - the form on the left, the story on the right.
+
+   Fonts are served from fonts/, not from Google: vercel.json allows this site
+   to load fonts from itself only. */
+
+@font-face {
+    font-family: "Sora";
+    src: url("fonts/sora-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+        U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+        U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Literata";
+    src: url("fonts/literata-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+        U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+        U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+    color-scheme: dark;
+
+    /* Colour */
+    --night: #0a1128;            /* the page */
+    --surface: #111b3d;          /* panels and cards */
+    --surface-2: #19264f;        /* inputs, and a card under the pointer */
+    --line: #26335c;             /* hairlines and borders */
+    --line-strong: #5a6aa2;         /* the edge of a control: 3:1 against a panel */
+    --ink: #eef2ff;              /* main text */
+    --ink-2: #b7c2e2;            /* supporting text */
+    --ink-3: #8f9cc0;            /* small print */
+    --lamp: #ffc66d;             /* the reading lamp: the next thing to do */
+    --lamp-ink: #1d1503;         /* text on the lamp colour */
+    --lamp-dim: #4b3c1c;         /* an unfilled meter: a dark step of the lamp */
+    --signal: #6fe3ff;           /* focus rings, links, the chat and usage pages */
+    --signal-ink: #04202a;
+    --danger: #ffa8a8;
+
+    /* The colour a page acts in. Bedtime pages switch it to the lamp. */
+    --accent: var(--signal);
+    --accent-ink: var(--signal-ink);
+
+    /* Type */
+    --display: "Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --read: "Literata", Georgia, "Iowan Old Style", serif;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+
+    /* Size and space */
     --tap: 2.75rem;              /* 44px - minimum comfortable tap target */
-    --story-size: 1.15rem;       /* overridden by the A/A+ toggle */
+    --story-size: 1.15rem;       /* overridden by the A-/A+ buttons */
+    --radius: 14px;
+    --radius-sm: 10px;
+    --wrap: 44rem;               /* widest the content gets; pages override it */
+    --gutter: clamp(1rem, 4vw, 2rem);
+}
+
+body.bedtime {
+    --accent: var(--lamp);
+    --accent-ink: var(--lamp-ink);
+}
+
+/* --- Base ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 * {
@@ -8,228 +90,437 @@
 }
 
 /* The signed-in/signed-out swap is driven entirely by the `hidden` attribute,
-   and the UA stylesheet's [hidden] rule loses to any author `display`. Making
-   it explicit means adding a layout rule later cannot quietly un-hide someone
-   else's email. */
+   and the browser's own [hidden] rule loses to any author `display`. Making it
+   explicit means a layout rule cannot quietly un-hide someone else's email. */
 [hidden] {
     display: none !important;
 }
 
 html {
     -webkit-text-size-adjust: 100%;   /* stop iOS resizing text in landscape */
+    background: var(--night);
 }
 
 body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    max-width: 42rem;
-    margin: 0 auto;
+    margin: 0;
     /* Safe-area insets keep content clear of the notch and home indicator. */
     padding:
-        calc(1.5rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
-        calc(4rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
-    background: #14161c;
-    color: #e6e8ee;
+        env(safe-area-inset-top) env(safe-area-inset-right)
+        calc(4rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    font-family: var(--body);
     line-height: 1.6;
+    color: var(--ink);
+    /* A warm glow where a moon would hang, a cool one opposite, and a scatter of
+       faint stars. Each star repeats on a tile of a different size, so no
+       pattern shows. All of it is drawn by the browser: no image to download. */
+    background:
+        radial-gradient(60rem 30rem at 100% -8rem, rgba(255, 198, 109, 0.13), transparent 70%) no-repeat,
+        radial-gradient(50rem 28rem at -10% -6rem, rgba(111, 227, 255, 0.08), transparent 70%) no-repeat,
+        radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.3) 0 1px, transparent 1.6px) 0 0 / 19rem 23rem,
+        radial-gradient(circle at 71% 9%, rgba(255, 255, 255, 0.22) 0 1px, transparent 1.6px) 0 0 / 29rem 17rem,
+        radial-gradient(circle at 43% 62%, rgba(255, 255, 255, 0.26) 0 1px, transparent 1.6px) 0 0 / 31rem 37rem,
+        radial-gradient(circle at 88% 77%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1.6px) 0 0 / 13rem 41rem,
+        radial-gradient(circle at 27% 41%, rgba(255, 231, 186, 0.26) 0 1px, transparent 1.6px) 0 0 / 43rem 27rem,
+        radial-gradient(circle at 64% 88%, rgba(190, 240, 255, 0.22) 0 1px, transparent 1.6px) 0 0 / 37rem 33rem,
+        var(--night);
 }
 
-/* The bedtime app gets a warmer, softer treatment. */
-body.bedtime {
-    font-family: Georgia, "Iowan Old Style", serif;
-    background: #131a2c;
-    color: #e8e3d8;
-    line-height: 1.65;
+:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+}
+
+a {
+    color: var(--signal);
+}
+
+svg.icon {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* --- Top bar and page column ----------------------------------------------- */
+
+/* Both are full width with padding worked out from --wrap, so a hairline or a
+   background can run edge to edge while the content stays in the column. */
+.topbar,
+.shell {
+    padding-left: max(var(--gutter), calc((100% - var(--wrap)) / 2));
+    padding-right: max(var(--gutter), calc((100% - var(--wrap)) / 2));
+}
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: var(--tap);
+    font-family: var(--display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.brand svg {
+    width: 1.7rem;
+    height: 1.7rem;
+}
+
+.shell {
+    padding-top: clamp(1.25rem, 3.5vw, 2.75rem);
+}
+
+body.hub,
+body.wide {
+    --wrap: 64rem;
+}
+
+/* --- Headings and text ------------------------------------------------------ */
+
+h1,
+h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 0;
 }
 
 h1 {
-    font-size: 1.6rem;
-    font-weight: 600;
-    margin: 0.2rem 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: clamp(1.7rem, 1.35rem + 1.6vw, 2.3rem);
 }
 
-body.bedtime h1 {
-    font-weight: normal;
+h1 svg.icon {
+    width: 1em;
+    height: 1em;
+    color: var(--accent);
 }
 
 h2 {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #8b93a7;
-    border-top: 1px solid #262a35;
-    padding-top: 1.2rem;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
     margin-top: 2.5rem;
 }
 
-body.bedtime h2 {
-    font-weight: normal;
-    color: #8f9bb8;
-    border-top-color: #2a3450;
+.lede {
+    max-width: 38rem;
+    margin: 0.5rem 0 0;
+    font-size: 1.05rem;
+    color: var(--ink-2);
 }
 
-.lede {
-    color: #8b93a7;
-    margin-top: 0.3rem;
+.note {
+    max-width: 44rem;
+    margin: 1.5rem 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-3);
 }
 
 .back {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap);
-    color: #8b93a7;
+    font-size: 0.9rem;
+    color: var(--ink-3);
     text-decoration: none;
-    font-size: 0.95rem;
 }
 
 .back:hover {
-    color: #e6e8ee;
+    color: var(--ink);
 }
 
-/* --- Hub ------------------------------------------------------------------ */
+/* A raised surface for a group of controls or one chart. */
+.panel {
+    --pad: clamp(1rem, 3vw, 1.5rem);
+    padding: var(--pad);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.panel > h2:first-child {
+    margin-top: 0;
+}
+
+.lede + .panel {
+    margin-top: 1.25rem;
+}
+
+/* --- Hub -------------------------------------------------------------------- */
+
+.hero h1 {
+    display: block;
+    font-size: clamp(2.2rem, 1.3rem + 4.4vw, 3.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+}
+
+/* The second sentence of the headline takes the lamp colour. */
+.hero h1 span {
+    color: var(--lamp);
+}
+
+.hero .lede {
+    margin-top: 1rem;
+    font-size: clamp(1.05rem, 1rem + 0.4vw, 1.2rem);
+}
 
 .apps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
     gap: 1rem;
-    margin-top: 1.5rem;
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
 }
 
 .app-card {
-    display: block;
-    padding: 1.3rem;
-    background: #1c1f28;
-    border: 1px solid #262a35;
-    border-radius: 12px;
-    text-decoration: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.35rem;
+    overflow: hidden;
     color: inherit;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
 }
 
 .app-card:hover,
 .app-card:active {
-    border-color: #4f7cf7;
+    background: var(--surface-2);
+    border-color: var(--signal);
 }
 
 .app-card .icon {
-    display: block;
-    font-size: 1.7rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    margin-bottom: 0.5rem;
+    color: var(--signal);
 }
 
 .app-card .name {
-    display: block;
+    font-family: var(--display);
+    font-size: 1.15rem;
     font-weight: 600;
-    margin-top: 0.4rem;
+    letter-spacing: -0.01em;
 }
 
 .app-card .desc {
-    display: block;
-    font-size: 0.9rem;
-    color: #8b93a7;
-    margin-top: 0.3rem;
-}
-
-/* --- How it works (hub only) ---------------------------------------------- */
-
-/* No divider of its own: the global h2 rule already draws the section rule
-   that "Earlier stories" and "Recent" use. Adding a second one here painted
-   two lines. */
-.howto h2 {
-    margin-bottom: 0.8rem;
-}
-
-.howto ol {
-    margin: 0;
-    padding-left: 1.2rem;
-    color: #8b93a7;
     font-size: 0.95rem;
-    line-height: 1.7;
+    color: var(--ink-2);
 }
 
-.howto li {
-    margin-bottom: 0.5rem;
+/* Says what a tap does. Pushed to the foot so the three line up when the cards
+   sit side by side. */
+.app-card .go {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--signal);
 }
 
-.howto strong {
-    color: #e6e8ee;
-    font-weight: normal;
+/* The story app is the one most people come for, so its card is the big one. */
+.app-card.feature {
+    justify-content: flex-end;
+    min-height: 15rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    background:
+        radial-gradient(22rem 16rem at 100% 0, rgba(255, 198, 109, 0.2), transparent 70%),
+        var(--surface);
+    border-color: var(--lamp-dim);
 }
 
-.howto .note {
-    margin-top: 1rem;
-    font-size: 0.85rem;
-    color: #6d7488;
+.app-card.feature:hover,
+.app-card.feature:active {
+    background:
+        radial-gradient(22rem 16rem at 100% 0, rgba(255, 198, 109, 0.28), transparent 70%),
+        var(--surface-2);
+    border-color: var(--lamp);
 }
 
-/* --- Forms ---------------------------------------------------------------- */
+.app-card.feature .name {
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+    letter-spacing: -0.02em;
+}
+
+.app-card.feature .desc {
+    max-width: 26rem;
+    font-size: 1rem;
+}
+
+.app-card.feature .go {
+    margin-top: 0;
+    color: var(--lamp);
+}
+
+/* The moon in the corner of the story card. Decoration only. */
+.app-card .art {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    width: clamp(6rem, 34%, 12.5rem);
+    height: auto;
+    color: var(--lamp);
+}
+
+/* --- How it works (hub only) ------------------------------------------------ */
+
+.howto {
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.howto h2 {
+    margin-top: 0;
+}
+
+/* The numbers are real: these are four steps in order. */
+.steps {
+    display: grid;
+    gap: 1rem 2rem;
+    margin: 1.1rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.steps li {
+    position: relative;
+    padding: 0.1rem 0 0 2.9rem;
+    font-size: 0.95rem;
+    color: var(--ink-2);
+    counter-increment: step;
+}
+
+.steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    font-family: var(--display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--lamp);
+    border: 1px solid var(--lamp-dim);
+    border-radius: 50%;
+}
+
+.steps strong {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+/* --- Forms ------------------------------------------------------------------ */
 
 label,
 .field-label {
     display: block;
-    margin: 1.3rem 0 0.4rem;
+    margin: 1.25rem 0 0.4rem;
     font-size: 0.95rem;
-    color: #8f9bb8;
+    font-weight: 500;
+    color: var(--ink-2);
+}
+
+.panel > label:first-child {
+    margin-top: 0;
 }
 
 textarea,
 input[type="text"] {
+    display: block;
     width: 100%;
-    padding: 0.8rem;
+    padding: 0.8rem 0.9rem;
     font-family: inherit;
     /* Must be >= 16px or iOS Safari zooms the page on focus. */
     font-size: 16px;
-    color: #e6e8ee;
-    background: #1c1f28;
-    border: 1px solid #262a35;
-    border-radius: 10px;
-    box-sizing: border-box;
+    color: var(--ink);
+    background: var(--night);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
     resize: vertical;
+}
+
+textarea::placeholder,
+input[type="text"]::placeholder {
+    color: var(--ink-3);
+    opacity: 0.8;
 }
 
 textarea:focus,
 input[type="text"]:focus {
-    outline: 2px solid #4f7cf7;
+    outline: 2px solid var(--accent);
     outline-offset: 1px;
+    border-color: var(--accent);
 }
 
-body.bedtime textarea,
-body.bedtime input[type="text"] {
-    color: #e8e3d8;
-    background: #1c2438;
-    border-color: #2a3450;
-}
-
-body.bedtime textarea:focus,
-body.bedtime input[type="text"]:focus {
-    outline-color: #e5c98a;
-}
-
+/* Every button starts quiet. The classes below decide what each one is. */
 button {
     min-height: var(--tap);
-    padding: 0.7rem 1.4rem;
+    padding: 0.6rem 1rem;
     font-family: inherit;
-    font-size: 1rem;
-    font-weight: 500;
-    color: #fff;
-    background: #4f7cf7;
-    border: none;
-    border-radius: 10px;
+    font-size: 0.95rem;
+    color: var(--ink-2);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
     cursor: pointer;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
+/* The one thing to do on the page. */
 .primary {
-    margin-top: 1.4rem;
     width: 100%;
+    margin-top: 1.4rem;
+    padding: 0.8rem 1.4rem;
+    font-family: var(--display);
     font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+    border-radius: 12px;
+    box-shadow: 0 10px 26px -14px var(--accent);
 }
 
-/* Scoped to .primary on purpose. `body.bedtime button` has specificity (0,1,2),
-   which beats .chip (0,1,0) and .segmented button (0,1,1) whatever the source
-   order - so it painted every chip and every length button gold. */
-body.bedtime .primary {
-    color: #131a2c;
-    background: #e5c98a;
+.primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.primary:active:not(:disabled) {
+    transform: translateY(1px);
 }
 
 button:disabled {
-    opacity: 0.55;
-    cursor: wait;
+    opacity: 0.5;
+    cursor: default;
+    box-shadow: none;
 }
 
 /* Suggestion chips - one tap instead of inventing a theme at bedtime. */
@@ -237,62 +528,62 @@ button:disabled {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.6rem;
+    margin-top: 0.7rem;
 }
 
 .chip {
-    min-height: var(--tap);
-    padding: 0.5rem 0.9rem;
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: normal;
-    color: #cfd6e6;
-    background: transparent;
-    border: 1px solid #2a3450;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.92rem;
+    text-align: left;
+    border-color: var(--line);
     border-radius: 999px;
-    cursor: pointer;
 }
 
 .chip:hover,
 .chip:active {
-    color: #131a2c;
-    background: #e5c98a;
-    border-color: #e5c98a;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
 }
 
-/* Segmented length control. */
+/* Segmented length control: three buttons in one track. */
 .segmented {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 0.4rem;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: var(--night);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
 }
 
 .segmented button {
     flex: 1;
-    padding: 0.6rem 0.4rem;
-    font-size: 0.95rem;
-    font-weight: normal;
-    color: #cfd6e6;
-    background: #1c2438;
-    border: 1px solid #2a3450;
-    border-radius: 10px;
+    min-height: calc(var(--tap) - 0.5rem);
+    padding: 0.45rem 0.2rem;
+    white-space: nowrap;
+    border-color: transparent;
+    border-radius: 8px;
+}
+
+.segmented button:hover {
+    color: var(--ink);
 }
 
 .segmented button[aria-pressed="true"] {
-    color: #131a2c;
-    background: #e5c98a;
-    border-color: #e5c98a;
     font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--accent);
 }
 
-/* --- Sign-in bar ---------------------------------------------------------- */
+/* --- Sign-in bar ------------------------------------------------------------ */
 
 .authbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem 0.8rem;
-    margin: 1rem 0 0.5rem;
+    justify-content: flex-end;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
     min-height: var(--tap);
 }
 
@@ -304,126 +595,206 @@ button:disabled {
     flex: 0 0 auto;
     min-width: 240px;
     max-width: 100%;
+    font-size: 0.9rem;       /* for the "could not load" message */
+    color: var(--ink-3);
 }
 
 .auth-hint,
 .auth-who {
     font-size: 0.9rem;
-    color: #8b93a7;
+    color: var(--ink-3);
 }
 
-body.bedtime .auth-hint,
-body.bedtime .auth-who {
-    color: #8f9bb8;
+/* A long name shortens with "..." rather than pushing Sign out to a new row. */
+.auth-who {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-/* Two classes, no element: specificity (0,2,0). Deliberately more than it needs
-   to beat the base `button` rule (0,0,1) today, because the rule this file used
-   to carry - `body.bedtime button` - is (0,1,2), and a bare `.signout` (0,1,0)
-   would lose to it wherever it sat in the file. That is exactly how every chip
-   and every length button ended up painted gold. (0,2,0) wins on class count
-   either way, so reintroducing that rule cannot break this one. */
 .authbar .signout {
-    min-height: var(--tap);
-    padding: 0.45rem 0.9rem;
-    font-family: inherit;
+    flex: none;
+    padding: 0.4rem 0.95rem;
     font-size: 0.9rem;
-    font-weight: normal;
-    color: #8b93a7;
-    background: transparent;
-    border: 1px solid #262a35;
+    border-color: var(--line);
     border-radius: 999px;
-    cursor: pointer;
 }
 
 .authbar .signout:hover,
 .authbar .signout:active {
-    color: #e6e8ee;
-    border-color: #4f7cf7;
+    color: var(--ink);
+    border-color: var(--ink-3);
 }
 
-body.bedtime .authbar .signout {
-    color: #8f9bb8;
-    border-color: #2a3450;
+/* A bordered pill, not a text link. As a plain link in muted grey it read as a
+   footnote and went unnoticed; it is a feature, so it gets a control's outline
+   and the lamp colour. */
+.authbar .mystats-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--tap);
+    padding: 0.4rem 0.95rem;
+    font-size: 0.9rem;
+    color: var(--lamp);
+    text-decoration: none;
+    white-space: nowrap;
+    border: 1px solid var(--lamp-dim);
+    border-radius: 999px;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
-body.bedtime .authbar .signout:hover,
-body.bedtime .authbar .signout:active {
-    color: #131a2c;
-    background: #e5c98a;
-    border-color: #e5c98a;
+.authbar .mystats-link:hover,
+.authbar .mystats-link:active {
+    color: var(--lamp-ink);
+    background: var(--lamp);
+    border-color: var(--lamp);
 }
 
-/* --- Output --------------------------------------------------------------- */
+/* Used outside the auth bar too, where it is the one thing to do next:
+   on the stats page's empty state, and for the owner's link to Usage. */
+.mystats-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--tap);
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--lamp);
+    text-decoration: none;
+}
+
+.authbar .mystats-link {
+    margin-top: 0;
+    font-weight: 400;
+}
+
+/* --- Output ----------------------------------------------------------------- */
 
 #answer {
-    margin-top: 1.8rem;
     white-space: pre-wrap;
+}
+
+/* The chat answer: a quiet card with a mark down its leading edge. */
+.chat #answer:not(:empty) {
+    margin-top: 1.5rem;
+    padding: 1.1rem 1.25rem;
+    font-size: 1.05rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--signal);
+    border-radius: var(--radius-sm);
+}
+
+#error:not(:empty) {
+    margin-top: 1rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    color: var(--danger);
+    background: rgba(255, 168, 168, 0.08);
+    border: 1px solid rgba(255, 168, 168, 0.35);
+    border-radius: var(--radius-sm);
+}
+
+/* --- The story page --------------------------------------------------------- */
+
+/* The story page's blocks are built without stray newlines mattering. */
+.bedtime #answer {
+    white-space: normal;
+    /* A little air above the story when the page scrolls it into view. */
+    scroll-margin-top: 1rem;
+}
+
+.composer h1 {
+    margin-bottom: 1.25rem;
+}
+
+.reader {
+    min-width: 0;
+}
+
+.bedtime #answer:not(:empty) {
+    margin-top: 2rem;
+}
+
+/* The page the story is printed on. Flush with the screen on a phone, where
+   every pixel of width is reading width; a framed sheet from tablet up. */
+.sheet-kicker {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lamp);
+}
+
+.sheet-title {
+    margin: 0.4rem 0 0;
+    font-family: var(--display);
+    font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.sheet-title::first-letter {
+    text-transform: uppercase;
 }
 
 /* The story itself - sized for reading aloud in a dim room. */
 .story {
-    margin-top: 1.8rem;
+    max-width: 40em;
+    margin-top: 1.4rem;
+    font-family: var(--read);
     font-size: var(--story-size);
     line-height: 1.8;
+    color: var(--ink);
 }
 
 .story p {
     margin: 0 0 1.1em;
 }
 
-.story-tools {
+/* A storybook opening letter. */
+.story p:first-child::first-letter {
+    float: left;
+    margin: 0.08em 0.12em 0 0;
+    font-size: 3.1em;
+    font-weight: 600;
+    line-height: 0.85;
+    color: var(--lamp);
+}
+
+/* Each fact about the story is a small label of its own. A label never breaks
+   in the middle of "1 min 33 s"; the row wraps between labels instead. */
+.stat-strip {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
 }
 
-.story-tools button {
-    font-size: 0.95rem;
-    font-weight: normal;
-    color: #cfd6e6;
-    background: transparent;
-    border: 1px solid #2a3450;
-    border-radius: 10px;
-    padding: 0.55rem 0.9rem;
-}
-
-.story-tools button:hover,
-.story-tools button:active {
-    color: #131a2c;
-    background: #e5c98a;
-    border-color: #e5c98a;
-}
-
-/* --- Reading stats -------------------------------------------------------- */
-
-/* Specificity, because this file has been bitten by it: the rule that painted
-   every chip gold is `body.bedtime button` at (0,1,2). None of the selectors
-   below match a <button> at all - they are spans, a <p> and a <td> - so that
-   rule cannot reach them whatever the source order. .stat-strip, .hist-summary
-   and .genre are (0,1,0); .stat-strip .bit and .hist-summary .skipped are
-   (0,2,0). Nothing else in this file styles any of these classes. */
-.stat-strip {
-    margin-top: 1rem;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    color: #8f9bb8;
-}
-
-/* Wrapping is fine; wrapping in the middle of "1 min 33 s" is not. Each fact
-   stays whole and the line breaks between them, so a 360px phone gets two tidy
-   lines instead of a ragged three. */
 .stat-strip .bit {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.82rem;
+    color: var(--ink-2);
     white-space: nowrap;
+    border: 1px solid var(--line);
+    border-radius: 999px;
 }
 
 /* The genre is a keyword guess and carries a title= explaining itself. The
-   dotted underline is the only hint that there is something to hover; without
-   it nobody would ever find the explanation. */
+   dotted edge is the only hint that there is something to hover. */
 .stat-strip .genre {
-    border-bottom: 1px dotted #4a5570;
+    border-style: dotted;
+    border-color: var(--ink-3);
     cursor: help;
 }
 
@@ -433,24 +804,70 @@ body.bedtime .authbar .signout:active {
     text-transform: capitalize;
 }
 
+.story-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+}
+
+.story-tools button:hover,
+.story-tools button:active {
+    color: var(--ink);
+    border-color: var(--ink-3);
+}
+
+/* "Another story" is the next thing to do here, so it takes the lamp. */
+.story-tools #again {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--lamp);
+    border-color: var(--lamp-dim);
+}
+
+.story-tools #again:hover,
+.story-tools #again:active {
+    color: var(--lamp-ink);
+    background: var(--lamp);
+    border-color: var(--lamp);
+}
+
 /* Summary across the stories on screen - deliberately quieter than the story. */
 .hist-summary {
-    margin: 0.2rem 0 0.9rem;
+    margin: 0.5rem 0 0.9rem;
     font-size: 0.85rem;
-    color: #8f9bb8;
+    color: var(--ink-3);
 }
 
 .hist-summary .skipped {
     display: block;
     font-size: 0.8rem;
-    color: #6a7186;
 }
 
 /* Writing indicator - a wait with no feedback reads as a hang. */
 .writing {
-    margin-top: 1.8rem;
-    color: #8f9bb8;
+    padding: 1.25rem;
     font-size: 1.05rem;
+    color: var(--ink-2);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+}
+
+.writing::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.7rem;
+    background: var(--lamp);
+    border-radius: 50%;
+    animation: glow 1.6s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50%      { opacity: 1; transform: scale(1.1); }
 }
 
 .writing .dots::after {
@@ -469,46 +886,31 @@ body.bedtime .authbar .signout:active {
     display: block;
     margin-top: 0.7rem;
     font-size: 0.9rem;
-    color: #6a7186;
+    color: var(--ink-3);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .writing .dots::after { animation: none; content: "..."; }
-}
-
-#error {
-    margin-top: 1rem;
-    color: #ff9b9b;
-}
-
-/* --- History -------------------------------------------------------------- */
+/* --- History (story and chat) ----------------------------------------------- */
 
 #history {
     list-style: none;
     padding: 0;
-    margin: 0;
-    color: #b6bccb;
-}
-
-body.bedtime #history {
-    color: #b9c2d8;
+    margin: 0.6rem 0 0;
+    color: var(--ink-2);
+    border-top: 1px solid var(--line);
 }
 
 #history li {
-    border-bottom: 1px solid #262a35;
-}
-
-body.bedtime #history li {
-    border-bottom-color: #2a3450;
+    border-bottom: 1px solid var(--line);
 }
 
 /* Collapsed by default: ten full stories inline is unreadable on a phone. */
 #history details > summary {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
-    padding: 0.9rem 0;
     min-height: var(--tap);
+    padding: 0.85rem 2.25rem 0.85rem 0;
     cursor: pointer;
     list-style: none;
 }
@@ -517,14 +919,40 @@ body.bedtime #history li {
     display: none;
 }
 
+/* A small arrow that turns when the row opens, so a row reads as openable. */
+#history details > summary::after {
+    content: "";
+    position: absolute;
+    top: 1.3rem;
+    right: 0.6rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: 2px solid var(--ink-3);
+    border-bottom: 2px solid var(--ink-3);
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+}
+
+#history details[open] > summary::after {
+    transform: translateY(0.25rem) rotate(-135deg);
+}
+
+/* Only where there is a pointer to hover with. On a touch screen a hover
+   sticks after the tap and leaves the row underlined. */
+@media (hover: hover) {
+    #history details > summary:hover .q {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
 #history .q {
-    color: #e6e8ee;
     font-weight: 500;
+    color: var(--ink);
 }
 
 body.bedtime #history .q {
-    color: #e5c98a;
-    font-weight: normal;
+    color: var(--lamp);
 }
 
 /* Timestamp, word count and genre on one line. Truncated rather than wrapped:
@@ -532,68 +960,132 @@ body.bedtime #history .q {
    third line moves every row under the thumb. */
 #history .meta {
     font-size: 0.8rem;
-    color: #6a7186;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 #history .a {
-    white-space: pre-wrap;
+    max-width: 40em;
+    padding-bottom: 1.1rem;
     font-size: 1rem;
     line-height: 1.7;
-    padding-bottom: 1rem;
+    white-space: pre-wrap;
+}
+
+body.bedtime #history .a {
+    font-family: var(--read);
+    font-size: 1.05rem;
+    line-height: 1.75;
 }
 
 #history .empty {
     padding: 0.9rem 0;
+    color: var(--ink-3);
 }
 
-/* --- Admin usage ---------------------------------------------------------- */
+/* --- Number tiles (stats and usage) ----------------------------------------- */
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-    gap: 0.8rem;
+    grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr));
+    gap: 0.75rem;
     margin-top: 1.5rem;
 }
 
 .stat {
-    padding: 1rem;
-    background: #1c1f28;
-    border: 1px solid #262a35;
-    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
 }
 
-/* --- Your story stats (mystats.html) -------------------------------------- */
-
-/* The tiles were built for admin.html's cooler palette. Two classes (0,2,0)
-   beats the bare .stat (0,1,0), so this wins wherever it sits in the file. */
-body.bedtime .stat {
-    background: #1c2438;
-    border-color: #2a3450;
+.stat .n {
+    display: block;
+    font-family: var(--display);
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.2rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
 }
 
-/* --- Charts --------------------------------------------------------------- */
+.stat .k {
+    display: block;
+    margin-top: 0.2rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+/* --- Your story stats -------------------------------------------------------- */
+
+/* One panel per chart. They sit side by side when there is room; the length
+   chart always takes a full row because it has one column per story. */
+.charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.charts > * {
+    min-width: 0;
+}
+
+.charts #length-section {
+    grid-column: 1 / -1;
+}
 
 .chart-sub {
-    margin: 0.2rem 0 0.9rem;
+    margin: 0.3rem 0 0.9rem;
     font-size: 0.85rem;
-    color: #7c88a5;
+    color: var(--ink-3);
 }
 
 .chart {
+    margin-top: 0.9rem;
+}
+
+.chart-sub + .chart {
     margin-top: 0.4rem;
 }
 
-/* Charts wear the system sans, not the page's Georgia. A serif on axis ticks and
-   values reads as decoration and loses legibility at 10px. */
-/* No width:100% / height:auto - the viewBox is built to the container's real
-   pixel width, so scaling it here would reintroduce the multiplied text this was
-   written to avoid. */
+/* Charts wear the system sans, not the display face. No width:100% /
+   height:auto - the viewBox is built to the container's real pixel width, so
+   scaling it here would reintroduce the multiplied text this was written to
+   avoid. */
 .chart svg {
     display: block;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--body);
+}
+
+/* ONE mark colour, not a palette: every chart here plots a single series. */
+.c-bar {
+    fill: var(--lamp);
+}
+
+.c-grid {
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+/* Text never wears the data colour - the bar beside it carries identity. */
+.c-val {
+    fill: var(--ink);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.c-ax {
+    fill: var(--ink-3);
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
 }
 
 .chart-axis {
@@ -601,7 +1093,7 @@ body.bedtime .stat {
     justify-content: space-between;
     margin-top: 0.3rem;
     font-size: 0.8rem;
-    color: #7c88a5;
+    color: var(--ink-3);
 }
 
 /* Collapsed by default: it is the accessible equivalent of the chart, not a
@@ -615,25 +1107,12 @@ body.bedtime .stat {
     align-items: center;
     min-height: var(--tap);
     font-size: 0.85rem;
-    color: #8f9bb8;
+    color: var(--ink-2);
     cursor: pointer;
 }
 
 .table-view summary:hover {
-    color: #e5c98a;
-}
-
-/* Text never wears the data colour - the gold bar beside it carries identity. */
-.c-val {
-    fill: #e8e3d8;
-    font-size: 10px;
-    font-weight: 600;
-}
-
-.c-ax {
-    fill: #8f9bb8;
-    font-size: 9px;
-    font-variant-numeric: tabular-nums;
+    color: var(--lamp);
 }
 
 /* Horizontal bars: label, track, count. The count sits at the tip so no value
@@ -648,7 +1127,7 @@ body.bedtime .stat {
 
 .hbar-k {
     font-size: 0.9rem;
-    color: #e8e3d8;
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -657,7 +1136,7 @@ body.bedtime .stat {
 .hbar-track {
     display: block;
     height: 10px;
-    background: #1c2438;
+    background: var(--night);
     border-radius: 5px;
 }
 
@@ -665,13 +1144,13 @@ body.bedtime .stat {
     display: block;
     height: 100%;
     min-width: 4px;
-    background: #e5c98a;
+    background: var(--lamp);
     border-radius: 5px;
 }
 
 .hbar-n {
     font-size: 0.9rem;
-    color: #8f9bb8;
+    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
 }
 
@@ -680,7 +1159,7 @@ body.bedtime .stat {
 .meter {
     display: block;
     height: 14px;
-    background: #4a4230;
+    background: var(--lamp-dim);
     border-radius: 7px;
     overflow: hidden;
 }
@@ -688,7 +1167,7 @@ body.bedtime .stat {
 .meter-fill {
     display: block;
     height: 100%;
-    background: #e5c98a;
+    background: var(--lamp);
     border-radius: 7px;
 }
 
@@ -697,100 +1176,13 @@ body.bedtime .stat {
     justify-content: space-between;
     margin-top: 0.35rem;
     font-size: 0.8rem;
-    color: #7c88a5;
+    color: var(--ink-3);
 }
 
-/* A label and a count on one row, the count pushed to the end so a column of
-   them lines up without a table. */
-.tally {
-    list-style: none;
-    margin: 0.6rem 0 0;
-    padding: 0;
-}
+/* --- Tables (stats and usage) ------------------------------------------------ */
 
-.tally li {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.55rem 0;
-    border-bottom: 1px solid #2a3450;
-}
-
-.tally li:last-child {
-    border-bottom: none;
-}
-
-.tally .k {
-    color: #e8e3d8;
-}
-
-.tally .n {
-    color: #8f9bb8;
-    font-variant-numeric: tabular-nums;
-}
-
-.note {
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
-    color: #6d7488;
-}
-
-body.bedtime .note {
-    color: #7c88a5;
-}
-
-/* A bordered pill, not a text link. As a plain link in muted grey it read as a
-   footnote and went unnoticed; it is a feature, so it gets a control's outline
-   and the gold the rest of the bedtime palette uses for "this one matters".
-   Two classes (0,2,0) so it wins wherever it sits in the file. */
-.authbar .mystats-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: var(--tap);
-    padding: 0.45rem 0.9rem;
-    font-size: 0.9rem;
-    color: #e5c98a;
-    text-decoration: none;
-    border: 1px solid #4a4230;
-    border-radius: 999px;
-    white-space: nowrap;
-}
-
-.authbar .mystats-link:hover,
-.authbar .mystats-link:active {
-    color: #131a2c;
-    background: #e5c98a;
-    border-color: #e5c98a;
-}
-
-/* Used on mystats.html's empty state, outside any auth bar, where it is the one
-   thing to do next. */
-.mystats-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    margin-top: 0.6rem;
-    color: #e5c98a;
-    text-decoration: none;
-    font-size: 0.95rem;
-}
-
-.stat .n {
-    display: block;
-    font-size: 1.6rem;
-    font-weight: 600;
-}
-
-.stat .k {
-    display: block;
-    font-size: 0.85rem;
-    color: #8b93a7;
-}
-
-/* Four columns do not fit a phone. Let the table scroll on its own rather than
-   dragging the whole page sideways. */
+/* Four or five columns do not fit a phone. Let the table scroll on its own
+   rather than dragging the whole page sideways. */
 .table-wrap {
     overflow-x: auto;
 }
@@ -806,13 +1198,25 @@ td {
     text-align: left;
     vertical-align: top;
     padding: 0.6rem 0.5rem;
-    border-bottom: 1px solid #262a35;
+    border-bottom: 1px solid var(--line);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
 }
 
 th {
-    color: #8b93a7;
-    font-weight: 600;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
     white-space: nowrap;
+}
+
+td.num {
+    font-variant-numeric: tabular-nums;
 }
 
 .num {
@@ -831,8 +1235,9 @@ th {
     display: block;
     height: 6px;
     min-width: 2px;
+    margin-top: 0.5rem;
     border-radius: 3px;
-    background: #4f7cf7;
+    background: var(--signal);
 }
 
 /* A day with nothing on it should read as absence, not as a row that failed
@@ -842,24 +1247,42 @@ th {
 }
 
 .quiet .bar {
-    background: #2a3040;
+    background: var(--line-strong);
 }
 
 .who {
     display: block;
-    color: #e6e8ee;
+    color: var(--ink);
 }
 
 .mail,
 .joined {
     display: block;
     font-size: 0.8rem;
-    color: #6a7186;
+    color: var(--ink-3);
 }
 
 .when {
-    color: #8b93a7;
+    color: var(--ink-2);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Usage (owner only) ------------------------------------------------------ */
+
+.usage-grid {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.usage-grid > * {
+    min-width: 0;
+}
+
+.panel h2 + .table-wrap,
+.panel h2 + #recent {
+    margin-top: 0.6rem;
 }
 
 #recent {
@@ -870,42 +1293,236 @@ th {
 
 #recent li {
     padding: 0.8rem 0;
-    border-bottom: 1px solid #262a35;
+    border-bottom: 1px solid var(--line);
+}
+
+#recent li:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
 }
 
 #recent .kind {
     display: inline-block;
     margin-right: 0.5rem;
     padding: 0.05rem 0.5rem;
-    font-size: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #8b93a7;
-    border: 1px solid #262a35;
+    color: var(--ink-2);
+    border: 1px solid var(--line-strong);
     border-radius: 999px;
 }
 
 #recent .detail {
-    color: #e6e8ee;
+    color: var(--ink);
 }
 
 #recent .meta {
     display: block;
     font-size: 0.8rem;
-    color: #6a7186;
+    color: var(--ink-3);
 }
 
-/* --- Narrow screens ------------------------------------------------------- */
+#recent .empty {
+    color: var(--ink-3);
+}
 
-@media (max-width: 30rem) {
-    h1 { font-size: 1.45rem; }
+/* --- Phone ------------------------------------------------------------------- */
 
-    .chips { gap: 0.4rem; }
-
-    .chip {
-        font-size: 0.9rem;
-        padding: 0.5rem 0.75rem;
+@media (max-width: 39.99rem) {
+    /* Two rows. First: the name of the app, and Sign out at the far end.
+       Second: who is signed in, and the stats link. The sign-in bar's own box
+       is dissolved so its parts can be placed in the top bar one by one, and
+       the ::after is a full-width nothing that forces the row break. */
+    .authbar {
+        display: contents;
     }
 
-    .story-tools button { flex: 1 1 auto; }
+    .topbar::after {
+        content: "";
+        flex-basis: 100%;
+        order: 2;
+    }
+
+    .authbar .signout {
+        order: 1;
+        margin-left: auto;
+    }
+
+    .authbar > * {
+        order: 3;
+    }
+
+    /* Shares its row with the stats link while there is room for a name; on
+       the narrowest phones it drops to a row of its own instead of shrinking
+       to "Signed in as ...". */
+    .auth-who {
+        flex: 1 1 0;
+        min-width: min(100%, 9.5rem);
+    }
+
+    .topbar {
+        row-gap: 0;
+        padding-bottom: 0.75rem;
+    }
+
+    /* Three rows of ideas that slide sideways under the thumb, so the button
+       below them is on the first screen. The row runs out to the panel's edges
+       and fades at the far end to show there is more. */
+    .chips {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: auto auto auto;
+        justify-content: start;
+        gap: 0.4rem;
+        margin-left: calc(var(--pad) * -1);
+        margin-right: calc(var(--pad) * -1);
+        padding: 0 2.5rem 0.35rem var(--pad);
+        overflow-x: auto;
+        scroll-padding-left: var(--pad);
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-strong) transparent;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .chip {
+        padding: 0.45rem 0.8rem;
+        font-size: 0.9rem;
+        white-space: nowrap;
+        scroll-snap-align: start;
+    }
+
+    .story-tools button {
+        flex: 1 1 auto;
+    }
+
+    /* Four tiles are two rows of two, not three and a stray. */
+    .usage-page .stats {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* A full-width row of its own, so the three small tools share one above it. */
+    .story-tools #again {
+        flex-basis: 100%;
+        margin-left: 0;
+    }
+}
+
+/* --- Tablet and up ----------------------------------------------------------- */
+
+@media (min-width: 40rem) {
+    /* Story card on the left, two rows tall; the other two stacked beside it. */
+    .apps {
+        grid-template-columns: 1.35fr 1fr;
+    }
+
+    .app-card.feature {
+        grid-row: span 2;
+    }
+
+    .steps {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* The story gets its framed sheet. */
+    .sheet {
+        padding: clamp(1.5rem, 4vw, 2.75rem);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.8);
+    }
+
+    .usage-grid.pair {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* --- Laptop and up ----------------------------------------------------------- */
+
+@media (min-width: 62rem) {
+    body.story-page {
+        --wrap: 76rem;
+    }
+
+    /* Form on the left, story on the right. */
+    .story-layout {
+        display: grid;
+        grid-template-columns: minmax(21rem, 25rem) minmax(0, 1fr);
+        gap: clamp(2rem, 4vw, 4rem);
+        align-items: start;
+    }
+
+    .bedtime .reader #answer:not(:empty) {
+        margin-top: 0;
+    }
+
+    /* The form's column is narrow, and one idea a row made it eight rows tall.
+       Two columns of small tiles show all eight in four. */
+    .chips {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+    }
+
+    .chip {
+        padding: 0.4rem 0.7rem;
+        font-size: 0.86rem;
+        line-height: 1.3;
+        border-radius: var(--radius-sm);
+    }
+
+    label,
+    .field-label {
+        margin-top: 1.1rem;
+    }
+
+    /* Before there is a story, say where it will go. Without this the right
+       half of the screen opens on nothing. */
+    .reader #answer:empty::before {
+        content: "Your story will appear here.";
+        display: grid;
+        place-items: center;
+        min-height: 14rem;
+        padding: 1.5rem;
+        font-family: var(--read);
+        font-size: 1.1rem;
+        color: var(--ink-3);
+        text-align: center;
+        border: 1px dashed var(--line-strong);
+        border-radius: 18px;
+    }
+
+    .reader > h2 {
+        margin-top: 2.25rem;
+    }
+}
+
+/* On a tall enough laptop screen the form stays put while the story scrolls. */
+@media (min-width: 62rem) and (min-height: 54rem) {
+    .composer {
+        position: sticky;
+        top: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+    }
+
+    .writing::before {
+        animation: none;
+        opacity: 1;
+    }
+
+    .writing .dots::after {
+        animation: none;
+        content: "...";
+    }
 }

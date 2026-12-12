@@ -3,65 +3,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#131a2c">
+    <meta name="theme-color" content="#0a1128">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Bedtime">
     <title>Bedtime Story</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="bedtime">
-    <a class="back" href="index.html">&larr; All apps</a>
-    <h1>🌙 Bedtime Story</h1>
+<body class="bedtime story-page">
+    <header class="topbar">
+        <a class="brand" href="index.html">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#111b3d"/><path d="M22.8 16.73A7.2 7.2 0 1 1 14.97 8.9a5.6 5.6 0 0 0 7.83 7.83z" fill="#ffc66d"/><circle cx="22" cy="10" r="1.4" fill="#6fe3ff"/></svg>
+            AI Apps
+        </a>
+        <div class="authbar">
+            <div id="g-signin"></div>
+            <!-- "create and read", not "hear": nothing here speaks. The app
+                 writes a story and a grown-up reads it aloud, and promising a
+                 voice the app does not have is the kind of small lie a tired
+                 reader notices. -->
+            <span id="auth-hint" class="auth-hint">Sign in with Google to create and read a story.</span>
+            <!-- In the auth bar, not under the history: it is one person's own
+                 numbers, so it belongs beside their name. Below the history it
+                 sat after ten collapsed stories - off the bottom of a phone,
+                 and styled so quietly that nobody found it.
+                 First in the bar, not last: on a narrow phone the name is the
+                 part that shortens, and this must stay whole. -->
+            <a id="mystats-link" class="mystats-link" href="mystats.html" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/></svg> Your story stats</a>
+            <span id="auth-who" class="auth-who" hidden></span>
+            <button type="button" id="signout" class="signout" hidden>Sign out</button>
+        </div>
+    </header>
 
-    <div class="authbar">
-        <div id="g-signin"></div>
-        <!-- "create and read", not "hear": nothing here speaks. The app writes a
-             story and a grown-up reads it aloud, and promising a voice the app
-             does not have is the kind of small lie a tired reader notices. -->
-        <span id="auth-hint" class="auth-hint">Sign in with Google to create and read a story.</span>
-        <!-- In the auth bar, not under the history: it is one person's own
-             numbers, so it belongs beside their name. Below the history it sat
-             after ten collapsed stories - off the bottom of a phone, and styled
-             so quietly that nobody found it.
-             First in the bar, not last: at 358px the bar wraps to three rows,
-             and whichever item is last starts the page below two others. -->
-        <a id="mystats-link" class="mystats-link" href="mystats.html" hidden>📖 Your story stats</a>
-        <span id="auth-who" class="auth-who" hidden></span>
-        <button type="button" id="signout" class="signout" hidden>Sign out</button>
-    </div>
+    <!-- Two halves. On a phone they stack: the form, then the story. From
+         laptop width they sit side by side, so the story is never a long
+         scroll below the form. -->
+    <main class="shell story-layout">
+        <div class="composer">
+            <h1><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg> Bedtime Story</h1>
 
-    <label for="child-name">Who is the story for?</label>
-    <input id="child-name" type="text" placeholder="Maya" maxlength="60"
-           autocapitalize="words" autocorrect="off" spellcheck="false"
-           enterkeyhint="next" autocomplete="off">
+            <div class="panel">
+                <label for="child-name">Who is the story for?</label>
+                <input id="child-name" type="text" placeholder="Maya" maxlength="60"
+                       autocapitalize="words" autocorrect="off" spellcheck="false"
+                       enterkeyhint="next" autocomplete="off">
 
-    <label for="theme">What should it be about?</label>
-    <input id="theme" type="text" placeholder="a sleepy dragon who lost his slippers" maxlength="200"
-           enterkeyhint="go" autocomplete="off">
-    <div class="chips" id="chips"></div>
+                <label for="theme">What should it be about?</label>
+                <input id="theme" type="text" placeholder="a sleepy dragon who lost his slippers" maxlength="200"
+                       enterkeyhint="go" autocomplete="off">
+                <div class="chips" id="chips"></div>
 
-    <!-- Not a <label>: a label can only name a single form control, and this
-         names a group of three buttons. aria-labelledby does that job. -->
-    <div class="field-label" id="length-label">How long?</div>
-    <div class="segmented" id="length-group" role="group" aria-labelledby="length-label">
-        <button type="button" data-length="short"  aria-pressed="false">Short</button>
-        <button type="button" data-length="medium" aria-pressed="true">Just right</button>
-        <button type="button" data-length="long"   aria-pressed="false">Longer</button>
-    </div>
+                <!-- Not a <label>: a label can only name a single form control,
+                     and this names a group of three buttons. aria-labelledby
+                     does that job. -->
+                <div class="field-label" id="length-label">How long?</div>
+                <div class="segmented" id="length-group" role="group" aria-labelledby="length-label">
+                    <button type="button" data-length="short"  aria-pressed="false">Short</button>
+                    <button type="button" data-length="medium" aria-pressed="true">Just right</button>
+                    <button type="button" data-length="long"   aria-pressed="false">Longer</button>
+                </div>
 
-    <!-- Starts disabled: the page ships in the signed-out state, and the form
-         stays visible because a hidden form reads as a broken page. -->
-    <button type="button" id="tell-btn" class="primary" disabled>Tell me a story</button>
+                <!-- Starts disabled: the page ships in the signed-out state, and
+                     the form stays visible because a hidden form reads as a
+                     broken page. -->
+                <button type="button" id="tell-btn" class="primary" disabled>Tell me a story</button>
 
-    <div id="answer" aria-live="polite"></div>
-    <div id="error" role="alert"></div>
+                <!-- Beside the button, not below the story: it is nearly always
+                     about what was just pressed. -->
+                <div id="error" role="alert"></div>
+            </div>
+        </div>
 
-    <h2>Earlier stories</h2>
-    <!-- Hidden until there are at least two stories with stats to summarise:
-         an "average" of one story is that story, wearing a bigger word. -->
-    <p id="history-summary" class="hist-summary" hidden></p>
-    <ol id="history"><li class="empty">No stories yet.</li></ol>
+        <div class="reader">
+            <div id="answer" aria-live="polite"></div>
+
+            <h2>Earlier stories</h2>
+            <!-- Hidden until there are at least two stories with stats to
+                 summarise: an "average" of one story is that story, wearing a
+                 bigger word. -->
+            <p id="history-summary" class="hist-summary" hidden></p>
+            <ol id="history"><li class="empty">No stories yet.</li></ol>
+        </div>
+    </main>
 
     <script src="config.js"></script>
     <script>
@@ -244,7 +268,10 @@
 
     // `stats` defaults to empty so a story with no numbers renders exactly as it
     // did before this existed - no strip at all, rather than a row of dashes.
-    function renderStory(text, stats = {}) {
+    //
+    // `about` is the name and theme that were asked for. They head the story
+    // the way a title heads a page in a book.
+    function renderStory(text, stats = {}, about = {}) {
       const paras = text.trim().split(/\n\s*\n/)
         .map(p => `<p>${escapeHtml(p.trim())}</p>`).join("");
 
@@ -271,20 +298,26 @@
           : "";
         bits.push(`<span class="bit genre"${why}>${escapeHtml(stats.genre)}</span>`);
       }
+      // Each fact is a small label of its own, so nothing sits between them
+      // on screen. The space is for copy-paste: without it the copied text
+      // reads "196 words1 min 30 s to read aloud".
       const strip = bits.length
-        ? `<div class="stat-strip">${bits.join(" · ")}</div>`
+        ? `<div class="stat-strip">${bits.join(" ")}</div>`
         : "";
 
-      // Concatenated rather than one indented template: #answer is white-space:
-      // pre-wrap, so newlines between these blocks would render as real gaps.
+      const head = about.child_name
+        ? `<p class="sheet-kicker">A story for ${escapeHtml(about.child_name)}</p>` +
+          (about.theme ? `<h2 class="sheet-title">${escapeHtml(about.theme)}</h2>` : "")
+        : "";
+
       ansEl.innerHTML =
-        `<div class="story" id="story">${paras}</div>` + strip +
+        `<article class="sheet">${head}<div class="story" id="story">${paras}</div>` + strip +
         `<div class="story-tools">
            <button type="button" id="smaller" aria-label="Smaller text">A−</button>
            <button type="button" id="bigger"  aria-label="Bigger text">A+</button>
            <button type="button" id="copy">Copy</button>
            <button type="button" id="again">Another story</button>
-         </div>`;
+         </div></article>`;
 
       const setSize = d => {
         storySize = Math.min(1.7, Math.max(0.95, storySize + d));
@@ -302,8 +335,9 @@
         } catch { $("copy").textContent = "Press and hold to copy"; }
       };
 
-      // On a phone the story lands below the fold; take them to it.
-      $("story").scrollIntoView({ behavior: "smooth", block: "start" });
+      // On a phone the story lands below the fold; take them to it - to the
+      // top of the sheet, so the name and title are the first thing seen.
+      ansEl.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     async function tell() {
@@ -345,7 +379,7 @@
         const stats = typeof data.word_count === "number"
           ? data
           : (data.history || []).find(it => it.story === data.story) || {};
-        renderStory(data.story, stats);
+        renderStory(data.story, stats, { child_name, theme });
         renderHistory(data.history);
       } catch (e) {
         stopWriting();

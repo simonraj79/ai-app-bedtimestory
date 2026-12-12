@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#14161c">
+    <meta name="theme-color" content="#0a1128">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="AI Apps">
     <title>AI Apps</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
 </head>
 <!-- No sign-in on this page, on purpose. The hub calls no authenticated
@@ -15,64 +16,84 @@
      second sign-in prompt in front of anyone who had not signed in yet, once
      here and again on the app they opened. Sign-in belongs where it is
      actually needed - at the point of asking for a story or an answer. -->
-<body>
-    <h1>AI Apps</h1>
-    <!-- Still "two apps": the third card is a view of what they made, not a
-         third thing that answers. Saying "three apps" would promise something
-         the stats page does not do. -->
-    <p class="lede">Two single-turn apps — one question in, one answer out — and
-        the numbers behind them.</p>
-
-    <div class="apps">
-        <a class="app-card" href="chat.html">
-            <span class="icon">💬</span>
-            <span class="name">Chat</span>
-            <span class="desc">Ask a question, get a short answer. Every exchange is saved.</span>
+<body class="hub">
+    <header class="topbar">
+        <a class="brand" href="index.html" aria-current="page">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#111b3d"/><path d="M22.8 16.73A7.2 7.2 0 1 1 14.97 8.9a5.6 5.6 0 0 0 7.83 7.83z" fill="#ffc66d"/><circle cx="22" cy="10" r="1.4" fill="#6fe3ff"/></svg>
+            AI Apps
         </a>
+    </header>
 
-        <a class="app-card" href="story.html">
-            <span class="icon">🌙</span>
-            <span class="name">Bedtime Story</span>
-            <span class="desc">A gentle story built around your child's name and a theme.</span>
-        </a>
+    <main class="shell">
+        <div class="hero">
+            <h1>Ask once. <span>Get one answer.</span></h1>
+            <!-- Still "two apps": the third card is a view of what they made,
+                 not a third thing that answers. Saying "three apps" would
+                 promise something the stats page does not do. -->
+            <p class="lede">Two small apps, and the numbers behind your stories.</p>
+        </div>
 
-        <!-- A card of its own rather than a line of small print: nobody found it
-             when it was a quiet link under the story history. -->
-        <a class="app-card" href="mystats.html">
-            <span class="icon">📖</span>
-            <span class="name">Your story stats</span>
-            <span class="desc">Every story measured — words, how long it takes to read aloud, reading level, and what they were about.</span>
-        </a>
-    </div>
+        <div class="apps">
+            <!-- First and largest: it is the app most people come for. -->
+            <a class="app-card feature" href="story.html">
+                <svg class="art" viewBox="0 0 120 120" aria-hidden="true">
+                    <path d="M96 63.16A36 36 0 1 1 56.84 24a28 28 0 0 0 39.16 39.16z" fill="currentColor"/>
+                    <path d="M92 14Q92 24 102 24Q92 24 92 34Q92 24 82 24Q92 24 92 14z" fill="#eef2ff"/>
+                    <path d="M108 44Q108 49 113 49Q108 49 108 54Q108 49 103 49Q108 49 108 44z" fill="#6fe3ff"/>
+                    <path d="M72 46Q72 50 76 50Q72 50 72 54Q72 50 68 50Q72 50 72 46z" fill="#eef2ff"/>
+                </svg>
+                <span class="name">Bedtime Story</span>
+                <span class="desc">A gentle story built around your child's name and a theme.</span>
+                <span class="go">Start a story <span aria-hidden="true">&rarr;</span></span>
+            </a>
 
-    <!-- The slow first request used to be announced by a red "cannot reach the
-         backend" banner, which is alarming and describes a server problem the
-         reader cannot act on. The same fact is more useful stated calmly, up
-         front, as something to expect. -->
-    <section class="howto">
-        <h2>How it works</h2>
-        <ol>
-            <li><strong>Pick an app</strong> above.</li>
-            <li><strong>Sign in with Google</strong> when it asks — one tap, no
-                password, nothing to fill in.</li>
-            <li><strong>Ask for what you want.</strong> The first one after a
-                quiet spell can take up to a minute while the server wakes up.
-                After that it is quick.</li>
-            <li><strong>Every story is measured.</strong> Word count, how long it
-                takes to read aloud, how hard it is to read, and what it was
-                about — under each story, and totalled up in
-                <strong>Your story stats</strong>.</li>
-        </ol>
-        <!-- This said "shown only to you", which was not true: /admin/usage shows
-             the owner every signed-in person's name and email, the child's name
-             and theme of every story, and the first 80 characters of every
-             question. Other USERS genuinely cannot see each other's work - that
-             is what WHERE user_id = %s guarantees - so the honest claim is the
-             narrower one, and it is still worth making. -->
-        <p class="note">Your stories and questions are saved to your account, and
-            other people using this app cannot see them. The person who runs the
-            app can see who has signed in and what the stories were about. You can
-            sign out from inside either app.</p>
-    </section>
+            <a class="app-card" href="chat.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/></svg>
+                <span class="name">Chat</span>
+                <span class="desc">Ask a question, get a short answer. Every exchange is saved.</span>
+                <span class="go">Ask a question <span aria-hidden="true">&rarr;</span></span>
+            </a>
+
+            <!-- A card of its own rather than a line of small print: nobody
+                 found it when it was a quiet link under the story history. -->
+            <a class="app-card" href="mystats.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/></svg>
+                <span class="name">Your story stats</span>
+                <span class="desc">Every story measured: its words, how long it takes to read aloud, its reading level and what it was about.</span>
+                <span class="go">See your numbers <span aria-hidden="true">&rarr;</span></span>
+            </a>
+        </div>
+
+        <!-- The slow first request used to be announced by a red "cannot reach
+             the backend" banner, which is alarming and describes a server
+             problem the reader cannot act on. The same fact is more useful
+             stated calmly, up front, as something to expect. -->
+        <section class="howto">
+            <h2>How it works</h2>
+            <ol class="steps">
+                <li><strong>Pick an app</strong> above.</li>
+                <li><strong>Sign in with Google</strong> when it asks. One tap,
+                    no password, nothing to fill in.</li>
+                <li><strong>Ask for what you want.</strong> The first one after a
+                    quiet spell can take up to a minute while the server wakes up.
+                    After that it is quick.</li>
+                <li><strong>Every story is measured.</strong> Word count, how long
+                    it takes to read aloud, how hard it is to read, and what it
+                    was about. You see these under each story, and added up in
+                    <strong>Your story stats</strong>.</li>
+            </ol>
+            <!-- This said "shown only to you", which was not true: /admin/usage
+                 shows the owner every signed-in person's name and email, the
+                 child's name and theme of every story, and the first 80
+                 characters of every question. Other USERS genuinely cannot see
+                 each other's work - that is what WHERE user_id = %s guarantees -
+                 so the honest claim is the narrower one, and it is still worth
+                 making. -->
+            <p class="note">Your stories and questions are saved to your account, and
+                other people using this app cannot see them. The person who runs the
+                app can see who has signed in and what the stories were about. You can
+                sign out from inside either app.</p>
+        </section>
+    </main>
 </body>
 </html>

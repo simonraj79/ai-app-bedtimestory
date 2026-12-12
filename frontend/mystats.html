@@ -3,111 +3,125 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#131a2c">
+    <meta name="theme-color" content="#0a1128">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Story stats">
     <title>Your story stats — Bedtime Story</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
 </head>
 <!-- body.bedtime, like story.html: this page is about the stories, and it is
      reached from that page. admin.html is the plain palette because it is a
      different job for a different person. -->
-<body class="bedtime">
-    <a class="back" href="story.html">&larr; Bedtime Story</a>
-    <h1>📖 Your story stats</h1>
+<body class="bedtime wide">
+    <header class="topbar">
+        <a class="brand" href="index.html">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#111b3d"/><path d="M22.8 16.73A7.2 7.2 0 1 1 14.97 8.9a5.6 5.6 0 0 0 7.83 7.83z" fill="#ffc66d"/><circle cx="22" cy="10" r="1.4" fill="#6fe3ff"/></svg>
+            AI Apps
+        </a>
+        <div class="authbar">
+            <div id="g-signin"></div>
+            <span id="auth-hint" class="auth-hint">Sign in with Google to see your story stats.</span>
+            <span id="auth-who" class="auth-who" hidden></span>
+            <button type="button" id="signout" class="signout" hidden>Sign out</button>
+        </div>
+    </header>
 
-    <div class="authbar">
-        <div id="g-signin"></div>
-        <span id="auth-hint" class="auth-hint">Sign in with Google to see your story stats.</span>
-        <span id="auth-who" class="auth-who" hidden></span>
-        <button type="button" id="signout" class="signout" hidden>Sign out</button>
-    </div>
+    <main class="shell">
+        <a class="back" href="story.html">&larr; Bedtime Story</a>
+        <h1><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/></svg> Your story stats</h1>
 
-    <div id="error" role="alert"></div>
+        <div id="error" role="alert"></div>
 
-    <div id="mine" hidden>
-        <div class="stats" id="totals"></div>
-        <p id="span" class="hist-summary"></p>
+        <div id="mine" hidden>
+            <div class="stats" id="totals"></div>
+            <p id="span" class="hist-summary"></p>
 
-        <!-- One series per chart, so none of them carries a legend: the heading
-             says what is plotted, which is what a one-swatch legend box would
-             have restated. -->
-        <div id="length-section" hidden>
-            <h2>Story length</h2>
-            <p class="chart-sub">Words in each story, oldest first.</p>
-            <div class="chart" id="length-chart"></div>
-            <!-- Outside the SVG on purpose: HTML text keeps its real size instead
-                 of being multiplied by whatever the viewBox scale happens to be. -->
-            <div class="chart-axis"><span>oldest</span><span>newest</span></div>
-            <!-- The table twin. Only the tallest column is labelled, so without
-                 this the other values would be reachable by hovering alone - and
-                 a value you can only get to with a mouse is not available to a
-                 phone, a screen reader, or a keyboard. -->
-            <details class="table-view">
-                <summary>See the numbers</summary>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Story</th><th class="num">Words</th><th>Level</th></tr></thead>
-                        <tbody id="length-table"></tbody>
-                    </table>
+            <!-- One panel per chart. One series per chart, so none of them
+                 carries a legend: the heading says what is plotted, which is
+                 what a one-swatch legend box would have restated. -->
+            <div class="charts">
+                <div id="length-section" class="panel" hidden>
+                    <h2>Story length</h2>
+                    <p class="chart-sub">Words in each story, oldest first.</p>
+                    <div class="chart" id="length-chart"></div>
+                    <!-- Outside the SVG on purpose: HTML text keeps its real
+                         size instead of being multiplied by whatever the
+                         viewBox scale happens to be. -->
+                    <div class="chart-axis"><span>oldest</span><span>newest</span></div>
+                    <!-- The table twin. Only the tallest column is labelled, so
+                         without this the other values would be reachable by
+                         hovering alone - and a value you can only get to with a
+                         mouse is not available to a phone, a screen reader, or
+                         a keyboard. -->
+                    <details class="table-view">
+                        <summary>See the numbers</summary>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Story</th><th class="num">Words</th><th>Level</th></tr></thead>
+                                <tbody id="length-table"></tbody>
+                            </table>
+                        </div>
+                    </details>
                 </div>
-            </details>
+
+                <div id="level-section" class="panel" hidden>
+                    <h2>Reading level</h2>
+                    <p class="chart-sub" id="level-sub"></p>
+                    <div class="meter-wrap" id="level-meter"></div>
+                </div>
+
+                <div id="children-section" class="panel" hidden>
+                    <h2>Who they were for</h2>
+                    <div class="chart" id="children"></div>
+                </div>
+
+                <div id="genres-section" class="panel" hidden>
+                    <h2>What they were about</h2>
+                    <div class="chart" id="genres"></div>
+                </div>
+            </div>
+
+            <p id="unanalysed" class="note" hidden></p>
+
+            <!-- Shown only to the owner, and only because the server said so. -->
+            <a id="admin-link" class="mystats-link" href="admin.html" hidden>Everyone's usage &rarr;</a>
         </div>
 
-        <div id="level-section" hidden>
-            <h2>Reading level</h2>
-            <p class="chart-sub" id="level-sub"></p>
-            <div class="meter-wrap" id="level-meter"></div>
+        <!-- Not an error state: a reader who has just signed in has made nothing
+             yet, and a page of zeros would read as a fault rather than a
+             beginning. -->
+        <div id="empty" hidden>
+            <p class="lede">No stories yet.</p>
+            <p class="note">Once you have made a few, this is where the totals live:
+                how many words, how long they take to read aloud, who they were for,
+                and what they tended to be about.</p>
+            <a class="mystats-link" href="story.html">Make your first story &rarr;</a>
         </div>
-
-        <div id="children-section" hidden>
-            <h2>Who they were for</h2>
-            <div class="chart" id="children"></div>
-        </div>
-
-        <div id="genres-section" hidden>
-            <h2>What they were about</h2>
-            <div class="chart" id="genres"></div>
-        </div>
-
-        <p id="unanalysed" class="note" hidden></p>
-
-        <!-- Shown only to the owner, and only because the server said so. -->
-        <a id="admin-link" class="mystats-link" href="admin.html" hidden>📊 Everyone's usage &rarr;</a>
-    </div>
-
-    <!-- Not an error state: a reader who has just signed in has made nothing yet,
-         and a page of zeros would read as a fault rather than a beginning. -->
-    <div id="empty" hidden>
-        <p class="lede">No stories yet.</p>
-        <p class="note">Once you have made a few, this is where the totals live —
-            how many words, how long they take to read aloud, who they were for,
-            and what they tended to be about.</p>
-        <a class="mystats-link" href="story.html">Make your first story &rarr;</a>
-    </div>
+    </main>
 
     <script src="config.js"></script>
     <script>
     const $ = id => document.getElementById(id);
     const errEl = $("error"), mineEl = $("mine"), emptyEl = $("empty");
 
-    // --- Chart tokens --------------------------------------------------------
+    // --- Chart colours -------------------------------------------------------
     //
     // ONE mark colour, not a palette. Every chart here plots a single series, and
     // the categories (genre, a child's name) are nominal - reordering them changes
     // nothing - so colouring each bar differently would spend the identity channel
-    // re-encoding what bar length already shows. Gold on this surface measures
-    // 10.77:1, well past the 3:1 marks need. TRACK doubles as the gridline: one
-    // step off the surface, hairline, solid, and meant to recede.
-    const INK = "#e5c98a";
-    const TRACK = "#2a3450";
-    const DIM_INK = "#4a4230";   // unfilled meter track: a darker step of the same hue
+    // re-encoding what bar length already shows.
+    //
+    // The colours themselves live in style.css, with every other colour on the
+    // site: .c-bar is the mark, .c-grid the gridline - one step off the panel,
+    // hairline, solid, and meant to recede. The measured contrast is in the
+    // README.
 
     const svgEsc = s => escapeHtml(String(s));
 
     // Columns: one per story, oldest on the left. 4px rounded data-end, square at
-    // the baseline, capped at 24px so the slot's leftover stays air.
+    // the baseline, capped at 40px so the slot's leftover stays air.
     //
     // The viewBox is built to the container's real pixel width rather than a
     // convenient number scaled to fit. A scaled viewBox multiplies EVERYTHING -
@@ -118,7 +132,7 @@
       const W = Math.max(width, 200);
       const H = 120, PAD_T = 16;
       const SLOT = W / points.length;
-      const BAR = Math.max(3, Math.min(24, SLOT - 6));   // 6px of air per slot
+      const BAR = Math.max(3, Math.min(40, SLOT - 6));   // 6px of air per slot
       const max = Math.max(...points.map(p => p.value), 1);
       const step = max > 200 ? 100 : 50;
       const niceMax = Math.max(Math.ceil(max / step) * step, step);
@@ -127,7 +141,7 @@
       // Two gridlines and a baseline: enough to read against, few enough to recede.
       const grid = [0, 0.5, 1].map(f => {
         const gy = y(niceMax * f);
-        return `<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="${TRACK}" stroke-width="1"/>`;
+        return `<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" class="c-grid"/>`;
       }).join("");
 
       const peak = points.reduce((a, b, i) => points[a].value >= b.value ? a : i, 0);
@@ -139,8 +153,8 @@
         // Rounded at the data end, square at the baseline: a rounded rect with the
         // bottom corners squared off by a small overlapping rect.
         return `<g><title>${svgEsc(p.title)}</title>` +
-          `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${BAR.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${INK}"/>` +
-          `<rect x="${bx.toFixed(1)}" y="${Math.max(by + bh - 4, by).toFixed(1)}" width="${BAR.toFixed(1)}" height="4" fill="${INK}"/>` +
+          `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${BAR.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" class="c-bar"/>` +
+          `<rect x="${bx.toFixed(1)}" y="${Math.max(by + bh - 4, by).toFixed(1)}" width="${BAR.toFixed(1)}" height="4" class="c-bar"/>` +
           `</g>`;
       }).join("");
 
@@ -251,7 +265,7 @@
           value: p.word_count,
           title: `${p.child_name} — ${p.theme}\n${p.word_count} words · ${p.created_at}`,
         }));
-        drawLengthChart();
+        // Drawn at the end of render(), once the page section is on screen.
         // Newest first here, the opposite of the chart: a chart is read as a
         // trend left to right, a list is scanned for the most recent thing.
         $("length-table").innerHTML = measured.slice().reverse().map(p => `
@@ -300,6 +314,12 @@
       }
 
       mineEl.hidden = false;
+
+      // Last, and after the line above on purpose. The chart is built to its
+      // container's real width, and a hidden container has none - drawn any
+      // earlier, the chart came out at its 200px floor on a wide screen and
+      // stayed that way until the window was resized.
+      drawLengthChart();
     }
 
     async function load() {

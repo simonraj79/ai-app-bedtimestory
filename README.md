@@ -92,7 +92,9 @@ frontend/                  frontend - static, deploys to Vercel
   mystats.html             the reader's own totals and charts
   admin.html               owner-only usage, not linked from the hub
   config.js                BACKEND_URL + escapeHtml + sign-in + readingBand/readingTime
-  style.css
+  style.css                every colour, font and layout rule, for all five pages
+  favicon.svg
+  fonts/                   Sora and Literata, served from here, with their licences
 sql/001_create_interactions.sql
 sql/002_create_stories.sql
 sql/003_create_users.sql       one row per Google account, keyed on google_sub
@@ -235,10 +237,11 @@ and takes no parameter that could widen it.
 
 Charts are hand-written inline SVG — no chart library, no build step. One mark
 colour throughout, because genre and child names are nominal: colouring each bar
-separately would re-encode what bar length already shows. Design notes and the
-contrast was measured, not eyeballed: the gold mark reads **10.77:1** against the
-page surface (marks need 3:1), axis text 6.23:1 (text needs 4.5:1), and gridlines
-sit at 1.41:1 — recessive by design.
+separately would re-encode what bar length already shows. The colours live in
+`style.css` with every other colour on the site, and the contrast was measured,
+not eyeballed: the lamp-coloured mark reads **10.86:1** against the panel it
+sits on (marks need 3:1), axis text 6.16:1 (text needs 4.5:1), and gridlines
+sit at 1.37:1 — recessive by design.
 
 **Usage** — `admin.html`, restricted to `ADMIN_EMAIL`. Not linked from the hub.
 The owner reaches it from a link on their own stats page, shown only when the
@@ -320,6 +323,37 @@ control; an animated **writing** state that explains the cold start after 12s;
 the story set at **1.15rem / 1.8 line-height** with a persisted **A− / A+**
 toggle for reading aloud; **auto-scroll** to the story; and **collapsed history**,
 because ten full stories inline is ~1,800 words of scrolling on a phone.
+
+### Laid out for the screen it is on
+
+One stylesheet, `frontend/style.css`, serves all five pages. It has no build
+step and no framework. The page changes shape at two widths.
+
+| Screen | What the story page does |
+|---|---|
+| Phone, under 640px | One column. The suggestions sit in three rows that slide sideways, so **Tell me a story** is on the first screen. The story runs the full width of the screen. |
+| Tablet, from 640px | One wider column. The suggestions wrap, and the story sits on a framed sheet. |
+| Laptop and desktop, from 992px | Two columns: the form on the left, the story on the right. On a tall screen the form stays in place while the story scrolls. |
+
+![The story page before and after the redesign, on a desktop](docs/redesign/story-desktop.png)
+
+The look is a night sky: deep navy, one warm "reading lamp" colour for the next
+thing to do, and one cool colour for links and focus rings. It is dark on
+purpose and has no light theme, because the story page is read in a dim room.
+The colours and the display font match the
+[portfolio site](https://simonraj79.github.io) this app is shown on.
+
+Two fonts are served from `frontend/fonts/`: **Sora** for headings and
+**Literata** for the story text. They are not loaded from Google, because the
+security header in `vercel.json` lets this site load fonts from itself only.
+Both are under the SIL Open Font License, and each licence file sits beside its
+font.
+
+Every text colour was measured against the surface behind it. The lowest is
+small print on a panel, at 6.16:1 (text needs 4.5:1). The edge of each text box
+and button reads 3.22:1 against its panel (controls need 3:1).
+
+More before-and-after pictures are in [`docs/redesign/`](docs/redesign/).
 
 ## Configuration
 
